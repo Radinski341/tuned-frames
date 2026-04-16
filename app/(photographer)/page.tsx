@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getFeaturedCollections } from "@/lib/photography/gallery";
@@ -76,18 +77,20 @@ export default async function Page() {
 
   return (
     <div className="relative">
-      {/* HERO SECTION WITH FULL-SCREEN BACKGROUND IMAGE */}
       <section
         className="relative isolate h-screen w-full overflow-hidden"
-        style={{
-          backgroundImage: `url(${heroImage.src})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-          backgroundRepeat: "no-repeat",
-        }}
         aria-label={heroImage.alt}
       >
-        {/* Overlay to improve text contrast */}
+        <Image
+          src={heroImage.src}
+          alt={heroImage.alt}
+          fill
+          priority
+          fetchPriority="high"
+          sizes="100vw"
+          className="object-cover"
+        />
+
         <div className="absolute inset-0 bg-black/40 dark:bg-black/50" aria-hidden />
 
         <div className="relative mx-auto flex h-full max-w-6xl flex-col gap-12 px-6 py-24 lg:flex-row lg:items-center lg:px-8 lg:py-32">

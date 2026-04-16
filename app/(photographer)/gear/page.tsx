@@ -26,7 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const CORE_GEAR = [
-  { label: "Main Camera", value: "Sony Alpha A7 III" },
+  { label: "Main Camera", value: "Sony A7 IV" },
+  { label: "Second Body", value: "Sony A7 III body" },
+  { label: "Wide Lens", value: "17-28mm F/2.8 Di III RXD" },
   { label: "Main Lens", value: "Tamron 28-75mm F/2.8 Di III RXD" },
   { label: "Camera Gimbal", value: "DJI Ronin SC" },
   { label: "Drone", value: "DJI MINI 2" },
@@ -34,9 +36,9 @@ const CORE_GEAR = [
 ];
 
 const OTHER_GEAR = [
-  { label: "Tamron", value:"70-300mm F/4.5 - 6.3 Di III RXD"},
-  { label: "Sonny", value:"50mm - SEL 50F18F"}
-]
+  { label: "Tamron", value: "70-300mm F/4.5 - 6.3 Di III RXD" },
+  { label: "Sony", value: "50mm - SEL 50F18F" },
+];
 
 const TOOLKIT = [
   {
