@@ -1,4 +1,5 @@
 # Tuned Frames
+<img width="1917" height="989" alt="Screenshot from 2026-02-19 12-24-43" src="https://github.com/user-attachments/assets/c9c2e7a0-da78-4e2c-93b9-8f2a9110706b" />
 
 **Live site:** [https://www.tunedframes.com/](https://www.tunedframes.com/)
 
