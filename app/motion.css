@@ -1,0 +1,179 @@
+@media (prefers-reduced-motion: no-preference) {
+  .hero-letter { animation: hero-type 1ms step-end backwards; }
+  .hero-actions { animation: hero-actions-in .32s ease-out var(--hero-typing-finish) backwards; }
+}
+
+@keyframes hero-type {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hero-actions-in {
+  from { visibility: hidden; opacity: 0; transform: translateY(8px); }
+  to { visibility: visible; opacity: 1; transform: translateY(0); }
+}
+
+:is(button, a):focus-visible .home-photo-layer {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+.editorial-site::before { opacity: var(--guide-opacity, .65); }
+
+.motion-image {
+  overflow: hidden;
+  border-radius: var(--radius);
+  isolation: isolate;
+}
+.motion-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.motion-image-mask { overflow: hidden; }
+.gallery-frame:focus-within [data-motion-mask],
+.discipline-link:focus-visible [data-motion-mask] { clip-path: none !important; }
+
+.signature-project {
+  background: var(--surface);
+  padding-block: clamp(2.5rem, 5vw, 5rem);
+}
+.signature-photo {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+}
+.signature-photo :is(.motion-image-mask, .motion-image-scale, .motion-image-drift, .motion-image-drift > div) { height: 100%; }
+.signature-photo img { height: 100%; object-fit: cover; object-position: 50% 72%; }
+.signature-copy {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  gap: 1.1rem;
+  padding-block-start: clamp(1.2rem, 3vw, 2.8rem);
+}
+.signature-category { margin-block-end: .55rem; }
+.signature-copy .section-title { font-size: clamp(2.4rem, 7vw, 5.8rem); }
+
+.editorial-statement {
+  padding-block: clamp(2.8rem, 5vw, 5.5rem) var(--section-space);
+}
+.editorial-statement p {
+  max-width: 21ch;
+  font-size: clamp(2.15rem, 5.65vw, 5.8rem);
+  text-wrap: balance;
+}
+.motion-word {
+  color: color-mix(in srgb, var(--muted), var(--ink) calc(var(--word-progress, 1) * 100%));
+}
+
+.desktop-nav a {
+  position: relative;
+  transition: color 220ms ease;
+}
+.desktop-nav [data-active="true"] { text-decoration: none; }
+.desktop-nav a::after {
+  content: "";
+  position: absolute;
+  bottom: .38rem;
+  inset-inline: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 230ms ease;
+}
+.desktop-nav a:is([data-active="true"], :hover, :focus-visible)::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+.action {
+  background-image: linear-gradient(var(--surface), var(--surface));
+  background-repeat: no-repeat;
+  background-size: 100% 0;
+  background-position: bottom;
+  transition: background-size 230ms ease, color 180ms ease, border-color 180ms ease;
+}
+.action:not(.action-solid):hover,
+.action.action-solid:hover {
+  background-color: var(--canvas);
+  background-image: linear-gradient(var(--surface), var(--surface));
+  background-size: 100% 100%;
+}
+.action.action-solid { background-color: var(--ink); }
+.action.action-solid:hover { background-color: var(--surface); color: var(--ink); }
+.action:not(.action-solid):hover { background-color: transparent; }
+
+.menu-glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+  display: grid;
+  place-items: center;
+}
+.menu-glyph::before, .menu-glyph::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  transform: translateY(var(--bar-offset, -3px));
+  transition: transform 220ms ease;
+}
+.menu-glyph::after { --bar-offset: 3px; }
+.menu-trigger[aria-expanded="true"] .menu-glyph::before { transform: rotate(45deg); }
+.menu-trigger[aria-expanded="true"] .menu-glyph::after { transform: rotate(-45deg); }
+.menu-cancel .menu-glyph::before { transform: rotate(45deg); }
+.menu-cancel .menu-glyph::after { transform: rotate(-45deg); }
+.menu-dialog[open] .menu-cancel .menu-glyph::before { animation: close-bar-up .24s ease-out both; }
+.menu-dialog[open] .menu-cancel .menu-glyph::after { animation: close-bar-down .24s ease-out both; }
+@keyframes close-bar-up { from { transform: translateY(-3px); } }
+@keyframes close-bar-down { from { transform: translateY(3px); } }
+
+.menu-dialog {
+  background: transparent;
+  --menu-backdrop-opacity: .86;
+}
+html:has(.menu-dialog[open], .lightbox-dialog[open]) { overflow: hidden; }
+.menu-dialog::backdrop { background: rgb(11 11 11 / var(--menu-backdrop-opacity)); }
+.menu-dialog[open] { animation: none; }
+.menu-inner { background: var(--canvas); min-height: 100%; }
+.mobile-nav { font-family: var(--font-display), "Arial Narrow", sans-serif; }
+.mobile-nav > a { padding-block: .12em .22em; }
+
+.lightbox-image-motion {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  animation: lightbox-image-in .24s ease-out both;
+}
+@keyframes lightbox-image-in {
+  from { opacity: .48; transform: translateY(5px) scale(.99); }
+}
+.lightbox-dialog { background: rgb(11 11 11 / .9); }
+.lightbox-dialog::backdrop { background: rgb(11 11 11 / .55); }
+.lightbox-dialog[open]::backdrop { animation: lightbox-backdrop .18s ease-out both; }
+.lightbox-dialog[data-closing="true"] { animation: lightbox-out .18s ease-in both; }
+.lightbox-dialog[data-closing="true"]::backdrop { animation: lightbox-backdrop .18s ease-in reverse both; }
+@keyframes lightbox-backdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lightbox-out { to { opacity: 0; } }
+
+@media (min-width: 48rem) {
+  .signature-photo { aspect-ratio: 1.9; }
+  .signature-copy { grid-template-columns: 1fr auto; }
+  .signature-copy .action { justify-self: end; }
+}
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  .signature-photo { aspect-ratio: 2.05; }
+  .gallery-frame button:hover img, .album-card:hover img { transform: scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-dialog[open],
+  .lightbox-dialog[open],
+  .lightbox-dialog[data-closing="true"],
+  .lightbox-dialog[open]::backdrop,
+  .lightbox-dialog[data-closing="true"]::backdrop,
+  .lightbox-image-motion { animation: none !important; }
+}

@@ -1,6 +1,6 @@
-import Image from "next/image";
+import { MediaImage } from "./media-image";
 import { cn } from "@/lib/utils";
-import { GalleryImage } from "@/lib/photography/gallery";
+import type { GalleryImage } from "@/lib/photography/gallery";
 
 interface ResponsiveImageProps {
   image: GalleryImage;
@@ -18,21 +18,11 @@ export function ResponsiveImage({
   containerClassName,
 }: ResponsiveImageProps) {
   return (
-    <div
-      className={cn(
-        "relative w-full overflow-hidden rounded-2xl shadow-lg",
-        containerClassName
-      )}
-    >
-      <Image
-        src={image.src}
-        alt={image.alt}
-        width={image.width}
-        height={image.height}
-        placeholder="blur"
-        blurDataURL={image.placeholder}
+    <div className={containerClassName}>
+      <MediaImage
+        image={image}
         sizes={sizes}
-        className={className ?? "h-full w-full object-cover"}
+        className={cn("media-image", className)}
         priority={priority}
       />
     </div>

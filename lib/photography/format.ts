@@ -35,13 +35,3 @@ export function fileNameToAlt(fileName: string): string {
   const base = fileName.replace(/\.[^/.]+$/, "");
   return slugToTitle(base);
 }
-
-export function hashStringToHsl(input: string, saturation = 65, lightness = 60): string {
-  let hash = 0;
-  for (let i = 0; i < input.length; i += 1) {
-    hash = (hash << 5) - hash + input.charCodeAt(i);
-    hash |= 0;
-  }
-  const hue = Math.abs(hash) % 360;
-  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-}

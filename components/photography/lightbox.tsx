@@ -1,248 +1,136 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
-import Image from "next/image";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { MediaImage } from "./media-image";
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
-import { GalleryImage } from "@/lib/photography/gallery";
-import { motion, useReducedMotion } from "framer-motion";
+import type { GalleryImage } from "@/lib/photography/gallery";
+import { useModal } from "./use-modal";
+import { motionQueries, motionTiming } from "@/lib/motion/presets";
 
 interface LightboxProps {
   images: GalleryImage[];
   initialIndex: number;
+  opener: HTMLButtonElement;
   onClose: () => void;
 }
 
-export function Lightbox({ images, initialIndex, onClose }: LightboxProps) {
+export function Lightbox({ images, initialIndex, opener, onClose }: LightboxProps) {
   const [index, setIndex] = useState(initialIndex);
   const [scale, setScale] = useState(1);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const pointerStart = useRef<{ x: number; y: number } | null>(null);
-  const focusables = useRef<HTMLElement[]>([]);
-  const shouldReduceMotion = useReducedMotion();
-
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const { ref: dialog, open, close, afterClose } = useModal();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const closeTimer = useRef<number>();
   const current = images[index];
-  const isZoomed = scale > 1;
+  const zoomed = scale > 1;
 
-  const clampIndex = useCallback(
-    (value: number) => {
-      if (value < 0) return images.length - 1;
-      if (value >= images.length) return 0;
-      return value;
-    },
-    [images.length]
-  );
-
-  const goNext = useCallback(() => {
-    setIndex((prev) => clampIndex(prev + 1));
-    setScale(1);
-  }, [clampIndex]);
-
-  const goPrev = useCallback(() => {
-    setIndex((prev) => clampIndex(prev - 1));
-    setScale(1);
-  }, [clampIndex]);
-
-  // Manage focus trapping
   useEffect(() => {
-    focusables.current = containerRef.current
-      ? Array.from(containerRef.current.querySelectorAll<HTMLElement>("button")).filter(
-          (node) => node.offsetParent !== null
-        )
-      : [];
-    const previous = document.activeElement as HTMLElement | null;
-    const firstFocusable = focusables.current[0];
-    firstFocusable?.focus();
-    return () => {
-      previous?.focus();
-    };
-  }, [index, scale]);
+    open(opener);
+    closeButton.current?.focus({ preventScroll: true });
+    return () => window.clearTimeout(closeTimer.current);
+  }, [open, opener]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        goNext();
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        goPrev();
-      } else if (event.key === "+" || event.key === "=") {
-        setScale((value) => Math.min(3, value + 0.25));
-      } else if (event.key === "-" || event.key === "_") {
-        setScale((value) => Math.max(1, value - 0.25));
-      } else if (event.key === "Tab") {
-        const nodes = focusables.current;
-        if (!nodes.length) return;
-        const first = nodes[0];
-        const last = nodes[nodes.length - 1];
-        if (event.shiftKey) {
-          if (document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          }
-        } else if (document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
+  function closeAnimated() {
+    if (!dialog.current || window.matchMedia(motionQueries.reduced).matches) {
+      close();
+      return;
     }
+    if (closeTimer.current !== undefined) return;
+    dialog.current.dataset.closing = "true";
+    closeTimer.current = window.setTimeout(close, motionTiming.lightboxCloseMs + 30);
+  }
 
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [goNext, goPrev, onClose]);
+  function move(step: number) {
+    setIndex((previous) => (previous + step + images.length) % images.length);
+    setScale(1);
+  }
 
-  // Pointer drag (desktop)
-  const onPointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    pointerStart.current = { x: event.clientX, y: event.clientY };
-  }, []);
-
-  const onPointerUp = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (!pointerStart.current) return;
-      const deltaX = event.clientX - pointerStart.current.x;
-      if (Math.abs(deltaX) > 80) {
-        if (deltaX > 0) goPrev();
-        else goNext();
-      }
-      pointerStart.current = null;
-    },
-    [goNext, goPrev]
-  );
-
-  // Touch gesture support for mobile
-  const onTouchStart = useCallback((event: ReactTouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0];
-    pointerStart.current = { x: touch.clientX, y: touch.clientY };
-  }, []);
-
-  const onTouchEnd = useCallback(
-    (event: ReactTouchEvent<HTMLDivElement>) => {
-      if (!pointerStart.current) return;
-      const touch = event.changedTouches[0];
-      const deltaX = touch.clientX - pointerStart.current.x;
-      if (Math.abs(deltaX) > 60) {
-        if (deltaX > 0) goPrev();
-        else goNext();
-      }
-      pointerStart.current = null;
-    },
-    [goNext, goPrev]
-  );
-
-  if (!current) return null;
+  function onKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    switch (event.key) {
+      case "ArrowLeft":
+        event.preventDefault();
+        move(-1);
+        break;
+      case "ArrowRight":
+        event.preventDefault();
+        move(1);
+        break;
+      case "+":
+      case "=":
+        event.preventDefault();
+        setScale((value) => Math.min(3, value + .25));
+        break;
+      case "-":
+        event.preventDefault();
+        setScale((value) => Math.max(1, value - .25));
+        break;
+    }
+  }
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/90 px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Image lightbox"
+    <dialog
+      ref={dialog} className="lightbox-dialog" aria-label="Image lightbox" onKeyDown={onKeyDown}
+      onClose={() => { afterClose(); onClose(); }}
+      onCancel={(event) => { event.preventDefault(); closeAnimated(); }}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && event.animationName === "lightbox-out") close();
+      }}
     >
-      <div
-        ref={containerRef}
-        className="relative flex w-full max-w-5xl flex-col gap-6"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onTouchStart={onTouchStart}
-        onTouchEnd={onTouchEnd}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 text-white">
-          <div>
-            <p className="text-sm font-medium sm:text-base">{current.caption}</p>
-            <p className="text-xs text-slate-300 sm:text-sm">
-              Shot {index + 1} of {images.length}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              aria-label={isZoomed ? "Reset zoom" : "Zoom in"}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
-              onClick={() =>
-                setScale((value) => {
-                  if (value > 1) return 1;
-                  return Math.min(3, value + 0.5);
-                })
-              }
-            >
-              {isZoomed ? (
-                <ZoomOut aria-hidden className="h-5 w-5" />
-              ) : (
-                <ZoomIn aria-hidden className="h-5 w-5" />
-              )}
+      <div className="lightbox-shell">
+        <div className="lightbox-bar">
+          <p className="muted" role="status">{index + 1} of {images.length}</p>
+          <div className="lightbox-controls">
+            <button type="button" className="icon-control" aria-label={zoomed ? "Reset zoom" : "Zoom in"} onClick={() => setScale(zoomed ? 1 : 1.5)}>
+              {zoomed ? <ZoomOut size={20} aria-hidden /> : <ZoomIn size={20} aria-hidden />}
             </button>
-            <button
-              type="button"
-              aria-label="Close lightbox"
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white text-slate-900 shadow transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
-              onClick={onClose}
-            >
-              <X aria-hidden className="h-5 w-5" />
+            <button ref={closeButton} type="button" className="icon-control" aria-label="Close lightbox" onClick={closeAnimated}>
+              <X size={22} aria-hidden />
             </button>
           </div>
         </div>
-
-        <div className="relative">
-          <motion.div
-            key={current.src}
-            className="relative flex h-[70vh] items-center justify-center overflow-hidden rounded-3xl bg-black/40 px-4 py-6 sm:h-[80vh]"
-            initial={{ opacity: 0, scale: shouldReduceMotion ? 1 : 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.4, ease: "easeOut" }}
-          >
-            <Image
-              src={current.src}
-              alt={current.alt}
-              width={current.width}
-              height={current.height}
-              className="max-h-full w-auto max-w-full object-contain"
-              style={{
-                transform: `scale(${scale})`,
-              }}
-              sizes="(max-width: 768px) 100vw, 90vw"
-              placeholder="blur"
-              blurDataURL={current.placeholder}
+        <div
+          className="lightbox-stage"
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerCancel={() => { pointer.current = null; }}
+          onPointerUp={(event) => {
+            const start = pointer.current;
+            if (start?.id !== event.pointerId) return;
+            pointer.current = null;
+            const distance = event.clientX - start.x;
+            if (Math.abs(distance) > 50 && Math.abs(distance) > Math.abs(event.clientY - start.y)) {
+              move(distance > 0 ? -1 : 1);
+            }
+          }}
+        >
+          <div className="lightbox-image-motion" key={current.src}>
+            <MediaImage
+              image={current}
+              sizes={zoomed ? "200vw" : `(min-aspect-ratio: 1/1) ${Math.round(68 * current.width / current.height)}vh, 100vw`}
+              draggable={false} eager style={{ transform: `scale(${scale})` }}
             />
-          </motion.div>
-
-          {/* Navigation Buttons - desktop only */}
-          <button
-            type="button"
-            aria-label="Previous image"
-            className="absolute left-4 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 p-3 text-white shadow-2xl backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex"
-            onClick={goPrev}
-          >
-            <ChevronLeft aria-hidden className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Next image"
-            className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/40 p-3 text-white shadow-2xl backdrop-blur transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:flex"
-            onClick={goNext}
-          >
-            <ChevronRight aria-hidden className="h-5 w-5" />
-          </button>
-        </div>
-
-        <p className="text-center text-xs text-slate-300 sm:hidden">
-          Swipe left or right to explore the gallery
-        </p>
-
-        {current.exif && (
-          <div className="grid grid-cols-2 gap-4 rounded-2xl bg-white/10 p-4 text-xs text-white sm:grid-cols-3 md:grid-cols-6">
-            {Object.entries(current.exif).map(([key, value]) => (
-              <div key={key}>
-                <p className="uppercase tracking-[0.2em] text-white/60">{key}</p>
-                <p className="mt-1 font-semibold">{value}</p>
-              </div>
-            ))}
           </div>
-        )}
+        </div>
+        <div className="lightbox-caption">
+          <button type="button" className="icon-control" aria-label="Previous image" disabled={images.length < 2} onClick={() => move(-1)}>
+            <ChevronLeft size={24} aria-hidden />
+          </button>
+          <p>{current.caption ?? current.alt}</p>
+          <button type="button" className="icon-control" aria-label="Next image" disabled={images.length < 2} onClick={() => move(1)}>
+            <ChevronRight size={24} aria-hidden />
+          </button>
+          {current.exif && (
+            <dl className="lightbox-exif">
+              {Object.entries(current.exif).map(([key, value]) => (
+                <div key={key}><dt>{key}</dt><dd>{String(value)}</dd></div>
+              ))}
+            </dl>
+          )}
+        </div>
       </div>
-    </div>
+    </dialog>
   );
 }

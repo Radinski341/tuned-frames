@@ -1,7 +1,8 @@
 import { cache } from "react";
 import { promises as fs, Dirent } from "fs";
 import path from "path";
-import { fileNameToAlt, hashStringToHsl, slugToTitle } from "./format";
+import { fileNameToAlt, slugToTitle } from "./format";
+import { PHOTO_DESCRIPTIONS } from "./media-descriptions";
 
 export type GalleryKind = "events" | "albums";
 
@@ -14,7 +15,6 @@ export interface GalleryImage {
   alt: string;
   width: number;
   height: number;
-  placeholder: string;
   caption?: string;
   exif?: ExifRecord;
 }
@@ -35,8 +35,8 @@ export interface GalleryCollection extends GallerySummary {
 }
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
-const PLACEHOLDER_WIDTH = 32;
-const PLACEHOLDER_HEIGHT = 24;
+const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".svg"]);
+const AUTOMOTIVE_ALBUMS = new Set(["Car-Meet-Prilep", "Localy-Hated"]);
 
 async function readDirSafe(dirPath: string): Promise<Dirent[]> {
   try {
@@ -47,13 +47,6 @@ async function readDirSafe(dirPath: string): Promise<Dirent[]> {
     }
     throw error;
   }
-}
-
-function buildPlaceholder(key: string) {
-  const base = hashStringToHsl(key, 62, 62);
-  const accent = hashStringToHsl(`${key}-accent`, 72, 72);
-  const svg = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${PLACEHOLDER_WIDTH}" height="${PLACEHOLDER_HEIGHT}" viewBox="0 0 ${PLACEHOLDER_WIDTH} ${PLACEHOLDER_HEIGHT}"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${base}"/><stop offset="1" stop-color="${accent}"/></linearGradient></defs><rect width="${PLACEHOLDER_WIDTH}" height="${PLACEHOLDER_HEIGHT}" fill="url(#g)"/></svg>`;
-  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
 function parseSvgDimensions(content: string): { width: number; height: number } | null {
@@ -97,7 +90,7 @@ function parseJpegDimensions(buffer: Buffer): { width: number; height: number } 
     const marker = buffer[offset + 1];
     if (marker === 0xd9 || marker === 0xda) break;
     const length = buffer.readUInt16BE(offset + 2);
-    if (length < 2) break;
+    if (length < 2 || offset + length > buffer.length) break;
     if (marker >= 0xc0 && marker <= 0xc3) {
       const height = buffer.readUInt16BE(offset + 5);
       const width = buffer.readUInt16BE(offset + 7);
@@ -142,16 +135,24 @@ async function getImageDimensions(filePath: string): Promise<{ width: number; he
     const dims = parseSvgDimensions(content);
     if (dims) return dims;
   } else {
-    const buffer = await fs.readFile(filePath);
-    let dims: { width: number; height: number } | null = null;
-    if (ext === ".png") {
-      dims = parsePngDimensions(buffer);
-    } else if (ext === ".jpg" || ext === ".jpeg") {
-      dims = parseJpegDimensions(buffer);
-    } else if (ext === ".webp") {
-      dims = parseWebpDimensions(buffer);
+    const parseDimensions = ext === ".png" ? parsePngDimensions
+      : ext === ".webp" ? parseWebpDimensions : parseJpegDimensions;
+    const header = Buffer.alloc(128 * 1024);
+    const file = await fs.open(filePath);
+    let bytesRead: number;
+    try {
+      ({ bytesRead } = await file.read(header, 0, header.length, 0));
+    } finally {
+      await file.close();
     }
-    if (dims) return dims;
+    const dimensions = parseDimensions(header.subarray(0, bytesRead));
+    if (dimensions) return dimensions;
+
+    // JPEG metadata can move the frame header beyond the first chunk.
+    if (bytesRead === header.length) {
+      const fallback = parseDimensions(await fs.readFile(filePath));
+      if (fallback) return fallback;
+    }
   }
   return { width: 1600, height: 1066 };
 }
@@ -175,29 +176,31 @@ async function readExifCompanion(imagePath: string): Promise<ExifRecord | undefi
 async function readImage(type: GalleryKind, slug: string, fileName: string): Promise<GalleryImage> {
   const imagePath = path.join(PUBLIC_DIR, type, slug, fileName);
   const dims = await getImageDimensions(imagePath);
-  const placeholder = buildPlaceholder(`${type}-${slug}-${fileName}`);
   const exif = await readExifCompanion(imagePath);
+  const src = `/${type}/${encodeURIComponent(slug)}/${encodeURIComponent(fileName)}`;
+  const alt = PHOTO_DESCRIPTIONS[src] ?? fileNameToAlt(fileName);
   return {
-    src: `/${type}/${slug}/${fileName}`,
-    alt: fileNameToAlt(fileName),
+    src,
+    alt,
     width: dims.width,
     height: dims.height,
-    placeholder,
-    caption: fileNameToAlt(fileName),
+    caption: alt,
     exif,
   };
 }
 
-async function getCollection(type: GalleryKind, slug: string): Promise<GalleryCollection | null> {
+async function getCollection(type: GalleryKind, slug: string, coverOnly = false): Promise<GalleryCollection | null> {
+  if (!slug || slug === "." || slug === ".." || path.basename(slug) !== slug) return null;
   const dirPath = path.join(PUBLIC_DIR, type, slug);
   const entries = await readDirSafe(dirPath);
   if (!entries.length) return null;
   const files = entries
-    .filter((entry) => entry.isFile() && !entry.name.endsWith(".json"))
+    .filter((entry) => entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
     .map((entry) => entry.name)
     .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
 
-  const images = await Promise.all(files.map((file) => readImage(type, slug, file)));
+  const selectedFiles = coverOnly ? files.slice(0, 1) : files;
+  const images = await Promise.all(selectedFiles.map((file) => readImage(type, slug, file)));
   const coverImage = images[0] ?? null;
   const stats = await fs.stat(dirPath);
   const tags = new Set<string>([type]);
@@ -205,32 +208,38 @@ async function getCollection(type: GalleryKind, slug: string): Promise<GalleryCo
     if (part) tags.add(part.toLowerCase());
   });
 
+  if (type === "albums" && AUTOMOTIVE_ALBUMS.has(slug)) tags.add("automotive");
+
   return {
     slug,
     title: slugToTitle(slug),
     type,
-    href: `/${type}/${slug}`,
+    href: `/${type}/${encodeURIComponent(slug)}`,
     coverImage,
-    imageCount: images.length,
+    imageCount: files.length,
     images,
     tags: Array.from(tags),
     updatedAt: stats.mtime.toISOString(),
   };
 }
 
-async function listCollections(type: GalleryKind): Promise<GalleryCollection[]> {
+async function listCollections(type: GalleryKind): Promise<GallerySummary[]> {
   const typeDir = path.join(PUBLIC_DIR, type);
   const entries = await readDirSafe(typeDir);
   const slugs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
-  const collections = await Promise.all(slugs.map((slug) => getCollection(type, slug)));
-  return collections.filter((item): item is GalleryCollection => item !== null);
+  const collections = await Promise.all(slugs.map((slug) => getCollection(type, slug, true)));
+  return collections.flatMap((collection) => {
+    if (!collection) return [];
+    const { images: _images, ...summary } = collection;
+    return [summary];
+  });
 }
 
-export const getGallerySummaries = cache(async (type: GalleryKind): Promise<GalleryCollection[]> => {
+export const getGallerySummaries = cache(async (type: GalleryKind): Promise<GallerySummary[]> => {
   return listCollections(type);
 });
 
-export const getAllGallerySummaries = cache(async (): Promise<GalleryCollection[]> => {
+export const getAllGallerySummaries = cache(async (): Promise<GallerySummary[]> => {
   const [events, albums] = await Promise.all([
     listCollections("events"),
     listCollections("albums"),
@@ -245,15 +254,21 @@ export const getAllGallerySummaries = cache(async (): Promise<GalleryCollection[
 export const getGalleryBySlug = cache(async (
   type: GalleryKind,
   slug: string
-): Promise<GalleryCollection | null> => getCollection(type, slug));
+): Promise<GalleryCollection | null> => {
+  const exact = await getCollection(type, slug);
+  if (exact || !slug.includes("%")) return exact;
 
-export const getFeaturedCollections = cache(async (count = 6): Promise<GallerySummary[]> => {
-  const all = await getAllGallerySummaries();
-  return all.slice(0, count);
+  // Next can supply an encoded segment for routes generated from folder names.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(slug);
+  } catch {
+    return null;
+  }
+  return getCollection(type, decoded);
 });
 
 export const getGallerySlugs = cache(async (type: GalleryKind): Promise<string[]> => {
-  const typeDir = path.join(PUBLIC_DIR, type);
-  const entries = await readDirSafe(typeDir);
+  const entries = await readDirSafe(path.join(PUBLIC_DIR, type));
   return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 });

@@ -61,8 +61,8 @@ async function sendEmail(data: ReturnType<typeof ContactRequestSchema.parse>) {
       text: bodyLines.join("\n"),
     };
 
-  await transporter.sendMail(mailOptions);
-  return true;
+  const result = await transporter.sendMail(mailOptions);
+  if (result.accepted.length === 0) throw new Error("SMTP did not accept any recipient");
 }
 
 export async function POST(request: NextRequest) {
@@ -80,22 +80,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
+  if (typeof json.website === "string" && json.website.trim().length > 0) {
+    return NextResponse.json({ success: true, skipped: true });
+  }
+
   const parseResult = ContactRequestSchema.safeParse(json);
   if (!parseResult.success) {
     return NextResponse.json({ error: parseResult.error.flatten() }, { status: 422 });
   }
 
-  const data = parseResult.data;
-  if (data.website && data.website.trim().length > 0) {
-    return NextResponse.json({ success: true, skipped: true });
+  if (!process.env.GMAIL_PASS) {
+    return NextResponse.json({ success: false, delivered: false }, { status: 503 });
   }
 
-  let delivered = false;
   try {
-    delivered = await sendEmail(data);
+    await sendEmail(parseResult.data);
+    return NextResponse.json({ success: true, delivered: true });
   } catch (error) {
     console.error("Failed to send contact email", error);
+    return NextResponse.json({ success: false, delivered: false }, { status: 502 });
   }
-
-  return NextResponse.json({ success: true, delivered });
 }
