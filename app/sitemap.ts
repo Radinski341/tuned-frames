@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { getAllGallerySummaries } from "@/lib/photography/gallery";
+import { websiteGalleries } from "@/lib/media/public";
 import { SITE_URL } from "@/lib/photography/site";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const collections = await getAllGallerySummaries();
+  const collections = await websiteGalleries("sitemap");
   return [
     ...["/", "/portfolio", "/albums", "/about", "/gear", "/contact"].map((path) => ({ url: new URL(path, SITE_URL).href })),
     ...collections.map((collection) => ({

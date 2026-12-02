@@ -2,18 +2,22 @@ import { notFound } from "next/navigation";
 import { ActionLink } from "./editorial";
 import { GalleryGrid } from "./gallery-grid";
 import { SectionHeader } from "./section-header";
-import { getGalleryBySlug, type GalleryKind } from "@/lib/photography/gallery";
+import type { GalleryKind } from "@/lib/photography/gallery";
+import { websiteGallery } from "@/lib/media/public";
 import { SITE_NAME, SITE_URL, pageMetadata } from "@/lib/photography/site";
 
 export async function albumMetadata(type: GalleryKind, slug: string) {
-  const gallery = await getGalleryBySlug(type, slug);
+  const gallery = await websiteGallery(type, slug);
   if (!gallery) notFound();
-  const description = `${gallery.title} · ${gallery.imageCount} photographs by ${SITE_NAME}.`;
-  return pageMetadata(gallery.title, description, gallery.href, gallery.coverImage?.src, gallery.coverImage?.alt);
+  const description = gallery.description || `${gallery.title} · ${gallery.imageCount} photographs by ${SITE_NAME}.`;
+  return {
+    ...pageMetadata(gallery.title, description, gallery.href, gallery.coverImage?.src, gallery.coverImage?.alt),
+    ...(gallery.unlisted && { robots: { index: false, follow: false } }),
+  };
 }
 
 export async function AlbumPage({ type, slug }: { type: GalleryKind; slug: string }) {
-  const gallery = await getGalleryBySlug(type, slug);
+  const gallery = await websiteGallery(type, slug);
   if (!gallery) notFound();
 
   const jsonLd = {

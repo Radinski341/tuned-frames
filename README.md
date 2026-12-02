@@ -24,3 +24,21 @@ The inquiry form uses the existing Gmail SMTP integration. Set `GMAIL_PASS` in t
 Collections are discovered automatically and linked from the portfolio. Existing folder names remain part of the public URLs. The homepage selection is curated in [featured.ts](lib/photography/featured.ts).
 
 See the [redesign delivery notes](docs/redesign/07-final-delivery.md) for routes, browser checks, and screenshots.
+
+## Media management
+
+M01 adds a private Studio at `/admin`. The existing filesystem photography setup runs by default. To enable S3-backed media, follow the operator setup and migration guides.
+
+- [Implementation plan and asset inventory](docs/M01-MEDIA-MANAGEMENT-PLAN.md)
+- [AWS and hosting setup](docs/M01-AWS-SETUP.md)
+- [Studio user guide](docs/M01-ADMIN-GUIDE.md)
+- [Migration, activation and recovery](docs/M01-MEDIA-MIGRATION.md)
+- [Implementation and verification report](docs/M01-IMPLEMENTATION-REPORT.md)
+
+```bash
+npm run lint
+npm run typecheck
+npm run test:media
+MEDIA_ENABLED=false npm run build
+npm run media:migrate -- --dry-run
+```

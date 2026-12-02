@@ -17,6 +17,7 @@ export interface GalleryImage {
   height: number;
   caption?: string;
   exif?: ExifRecord;
+  focal?: { x: number; y: number };
 }
 
 export interface GallerySummary {
@@ -28,6 +29,8 @@ export interface GallerySummary {
   imageCount: number;
   tags: string[];
   updatedAt: string | null;
+  unlisted?: boolean;
+  description?: string;
 }
 
 export interface GalleryCollection extends GallerySummary {

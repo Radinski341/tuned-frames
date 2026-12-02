@@ -1,11 +1,10 @@
 import { HeroEntrance } from "@/components/motion/hero-entrance";
 import { ImageReveal } from "@/components/motion/image-reveal";
-import { getGalleryBySlug } from "@/lib/photography/gallery";
+import { websiteHome } from "@/lib/media/public";
 import Link from "next/link";
 import { AboutImage, ActionLink, ClientWall, Closing } from "@/components/photography/editorial";
 import { GalleryGrid } from "@/components/photography/gallery-grid";
 import { ResponsiveImage } from "@/components/photography/responsive-image";
-import { getSelectedWork } from "@/lib/photography/featured";
 import { ABOUT_INTRO, SITE_DESCRIPTION, SITE_TITLE, pageMetadata } from "@/lib/photography/site";
 
 const HERO_HEADLINE = [
@@ -20,8 +19,7 @@ export const revalidate = 3600;
 export const metadata = pageMetadata(SITE_TITLE, SITE_DESCRIPTION, "/");
 
 export default async function HomePage() {
-  const [selectedWork, signature] = await Promise.all([getSelectedWork(), getGalleryBySlug("albums", "Car-Meet-Prilep")]);
-  const automotiveCover = selectedWork.find((image) => image.src.endsWith("/cupra_1.jpg"));
+  const { selectedWork, signature, automotive: automotiveCover, about } = await websiteHome();
 
   return (
     <>
@@ -78,7 +76,7 @@ export default async function HomePage() {
 
       <section className="editorial-section section-rule">
         <div className="editorial-container split-layout">
-          <AboutImage slide />
+          {about && <AboutImage image={about} slide />}
           <div className="split-copy">
             <h2 className="display section-title" data-motion-heading>Behind the lens</h2>
             <div data-motion-group>

@@ -35,3 +35,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .codex
+# Local production and browser test artifacts
+.env.*
+!.env.example
+/playwright-report/
+/test-results/

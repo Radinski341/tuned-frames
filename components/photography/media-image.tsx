@@ -4,7 +4,7 @@ import type { GalleryImage } from "@/lib/photography/gallery";
 import variants from "@/lib/photography/gallery-variants.json";
 
 interface MediaImageProps {
-  image: Pick<GalleryImage, "src" | "alt" | "width" | "height">;
+  image: Pick<GalleryImage, "src" | "alt" | "width" | "height" | "focal">;
   sizes: string;
   className?: string;
   priority?: boolean;
@@ -18,13 +18,14 @@ const widthsByImage: Record<string, number[]> = variants;
 export function MediaImage({ image, sizes, className, priority, eager, draggable, style }: MediaImageProps) {
   const widths = widthsByImage[image.src];
   const loading = priority || eager ? "eager" : "lazy";
-  const { src, alt, width, height } = image;
+  const { src, alt, width, height, focal } = image;
+  const imageStyle = focal ? { objectPosition: `${focal.x}% ${focal.y}%`, ...style } : style;
 
   if (!widths) {
     return (
       <Image
         src={src} alt={alt} width={width} height={height} sizes={sizes} className={className}
-        priority={priority} fetchPriority={priority ? "high" : undefined} loading={loading} draggable={draggable} style={style}
+        priority={priority} fetchPriority={priority ? "high" : undefined} loading={loading} draggable={draggable} style={imageStyle}
       />
     );
   }
@@ -37,6 +38,6 @@ export function MediaImage({ image, sizes, className, priority, eager, draggable
   return <img
     src={variantSrc(widths[1] ?? widths[0])} srcSet={srcSet} sizes={sizes} alt={alt}
     width={width} height={height} className={className} decoding="async" loading={loading}
-    fetchPriority={priority ? "high" : undefined} draggable={draggable} style={style}
+    fetchPriority={priority ? "high" : undefined} draggable={draggable} style={imageStyle}
   />;
 }

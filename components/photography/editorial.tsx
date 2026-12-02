@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ImageReveal } from "@/components/motion/image-reveal";
 import { MediaImage } from "./media-image";
-import { ABOUT_PHOTO, CLIENTS, CONTACT_EMAIL, INSTAGRAM_URL, YOUTUBE_URL } from "@/lib/photography/site";
+import type { GalleryImage } from "@/lib/photography/gallery";
+import { CLIENTS, CONTACT_EMAIL, INSTAGRAM_URL, YOUTUBE_URL } from "@/lib/photography/site";
 
 export function BrandLogo({ header = false }: { header?: boolean }) {
   return (
@@ -34,11 +35,11 @@ export function ContactAddress() {
   return <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
 }
 
-export function AboutImage({ priority = false, slide = false }: { priority?: boolean; slide?: boolean }) {
+export function AboutImage({ image, priority = false, slide = false }: { image: GalleryImage; priority?: boolean; slide?: boolean }) {
   return (
     <ImageReveal className="about-photo" parallax="editorial" slide={slide}>
       <MediaImage
-        image={ABOUT_PHOTO}
+        image={image}
         sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1320px) 43vw, 520px"
         priority={priority}
       />
