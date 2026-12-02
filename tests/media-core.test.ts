@@ -131,6 +131,8 @@ test("S3 fixture: initialization, concurrent edits, processing and resumable mig
     migration.failures.oneOriginal = true;
     const interrupted = await migrate(args, migration.env);
     assert.equal(interrupted.exit, 1);
+    assert.deepEqual(Object.values(validateManifest(migration.manifest(0)).operations).map((operation) =>
+      [operation.kind, operation.phase]), [["migration", "prepared"]]);
     assert.equal(Object.values(migration.manifest().operations)[0] && Object.values(migration.manifest().photos).length, 0);
     migration.failures.oneOriginal = false;
     const initial = await migrate(args, migration.env);

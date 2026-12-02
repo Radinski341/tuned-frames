@@ -36,7 +36,7 @@ export async function mediaFixture({ appOrigin, bucket = "m01-fixture-bucket" }:
   }
   const current = (key: string) => versions.get(key)?.at(-1);
   const keys = () => Array.from(versions.keys()).filter((key) => !current(key)?.deleted);
-  const manifest = () => JSON.parse(current("private/manifests/library.json")!.bytes.toString("utf8"));
+  const manifest = (index = -1) => JSON.parse(versions.get("private/manifests/library.json")!.at(index)!.bytes.toString("utf8"));
 
   const server = createServer((request, response) => void handle(request, response).catch((error: unknown) => {
     if (!response.headersSent) failure(response, 500, "InternalError");

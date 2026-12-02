@@ -9,7 +9,7 @@ import { publicKey, putImmutable } from "../lib/media/aws";
 import { mediaConfig, conflict } from "../lib/media/config";
 import { processImage, savePrivatePhoto } from "../lib/media/images";
 import { assertLease, editorialChange, ensureManifest, readManifest, requireIdle, updateManifest, withOperation } from "../lib/media/manifest";
-import { mime, photoSchema, publicExif, type Gallery, type Mime, type Photo } from "../lib/media/schema";
+import { mime, newManifest, photoSchema, publicExif, type Gallery, type Mime, type Operation, type Photo } from "../lib/media/schema";
 
 const ROOT = path.join(process.cwd(), "public");
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
@@ -103,7 +103,14 @@ type Inventory = Awaited<ReturnType<typeof collectInventory>>;
 async function migrate(input: Inventory, expectedBucket: string) {
   if (mediaConfig().bucket !== expectedBucket) throw new Error("The configured bucket does not match --expected-bucket.");
   const now = new Date().toISOString();
-  const initialized = await ensureManifest();
+  const prepared: Operation = {
+    id: MIGRATION_ID, kind: "migration", phase: "prepared", fingerprint: input.fingerprint, assets: {},
+    cleanup: [], refresh: false, createdAt: now, updatedAt: now,
+  };
+  // Public reads must see a pending migration from the first manifest version.
+  const initial = newManifest(now);
+  initial.operations[MIGRATION_ID] = prepared;
+  const initialized = await ensureManifest(initial);
   const completed = initialized.manifest.migration;
   if (completed) return { status: "already-imported", matchedInventory: completed.fingerprint === input.fingerprint, records: Object.keys(completed.sourceIds).length };
   const prior = await updateManifest((manifest) => {
@@ -117,10 +124,7 @@ async function migrate(input: Inventory, expectedBucket: string) {
     if (current && (current.kind !== "migration" || current.fingerprint !== input.fingerprint)) {
       throw conflict("Resume the pending migration with the original inventory and checkout.");
     }
-    manifest.operations[MIGRATION_ID] ??= {
-      id: MIGRATION_ID, kind: "migration", phase: "prepared", fingerprint: input.fingerprint, assets: {},
-      cleanup: [], refresh: false, createdAt: now, updatedAt: now,
-    };
+    manifest.operations[MIGRATION_ID] ??= prepared;
     return null;
   });
   if (prior) return { status: "already-imported", matchedInventory: prior.fingerprint === input.fingerprint, records: Object.keys(prior.sourceIds).length };

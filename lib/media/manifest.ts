@@ -81,11 +81,11 @@ export async function readManifest() {
   }
 }
 
-export async function ensureManifest() {
+export async function ensureManifest(initial?: Manifest) {
   const existing = await readManifest();
   if (existing) return existing;
   try {
-    await writeJson(KEY, newManifest(), null, MAX);
+    await writeJson(KEY, initial ? validateManifest(initial) : newManifest(), null, MAX);
   } catch (error) {
     if (!isConflict(error)) throw error;
   }
