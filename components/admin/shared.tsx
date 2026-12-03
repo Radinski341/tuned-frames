@@ -27,7 +27,7 @@ export function Thumbnail({ photo, full = false, className }: { photo: Pick<Phot
   );
 }
 
-export function Overlay({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+export function Overlay({ title, children, close }: { title: string; children: ReactNode; close?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const notice = useContext(StudioNotice);
   useEffect(() => {
@@ -36,10 +36,10 @@ export function Overlay({ title, children, close }: { title: string; children: R
     return () => { element?.close(); };
   }, []);
   return (
-    <dialog ref={dialog} className="studio-dialog" aria-label={title} onCancel={(event) => { event.preventDefault(); event.stopPropagation(); close(); }}
-      onClick={(event) => { if (event.currentTarget === event.target) close(); }}>
+    <dialog ref={dialog} className="studio-dialog" aria-label={title} onCancel={(event) => { event.preventDefault(); event.stopPropagation(); close?.(); }}
+      onClick={(event) => { if (event.currentTarget === event.target) close?.(); }}>
       <div className="studio-dialog-inner">
-        <div className="studio-row studio-between"><h2>{title}</h2><button aria-label="Close dialog" onClick={close}><X size={18} /></button></div>
+        <div className="studio-row studio-between"><h2>{title}</h2>{close && <button aria-label="Close dialog" onClick={close}><X size={18} /></button>}</div>
         {notice && <p className="studio-error" role="alert">{notice}</p>}
         {children}
       </div>

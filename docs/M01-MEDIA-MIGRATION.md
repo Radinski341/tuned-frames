@@ -2,6 +2,8 @@
 
 The importer reads the existing filesystem gallery discovery, Selected Work sequence, covers and website assignments. A SHA-256 inventory identifies duplicate source bytes. Stable IDs and immutable destinations allow interrupted imports to resume. The migration commits the initial website assignments only when all assets are ready. A completed rerun reports prior imports and preserves administrator edits.
 
+The Production import is complete and the canonical site uses the managed library. The [final production report](M01-FINAL-PRODUCTION-REPORT.md) records the 15 imported photographs, idempotent retry, current deployment and rollback baseline.
+
 ## Dry run
 
 ```bash
@@ -38,7 +40,7 @@ The test servers emulate versioned S3, presigned POST form constraints, conditio
 
 ## Rollback and version recovery
 
-Set `MEDIA_ENABLED=false`, then deploy that setting. The existing public components read the tracked local assets again. Keep the versioned S3 objects available for investigation. Previously published external URLs and existing local static asset URLs can remain reachable under their respective cache or hosting policies.
+For immediate recovery, use Vercel Instant Rollback with the verified disabled deployment `dpl_Fymk6tqrh3cdszYPo6ygKEWcofcU`. Set `MEDIA_ENABLED=false` for subsequent Production builds. The existing public components read the tracked local assets again. Keep the versioned S3 objects available for investigation. Previously published external URLs and existing local static asset URLs can remain reachable under their respective cache or hosting policies.
 
 For a manifest repair, freeze Studio writes, let in-flight requests finish, and use an authorized AWS operator identity. Reconcile pending cleanup before restoring any existing key. Store backups in a private local directory. List versions and download the latest and a candidate without deleting versions.
 

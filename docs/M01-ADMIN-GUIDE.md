@@ -1,11 +1,11 @@
 # M01 Studio guide
 
-Open `/admin/login` at the configured site origin. Use the single configured administrator account. Sessions last up to eight hours. **Sign out** revokes the active session. An operator can revoke all sessions by rotating the session secret and deploying the configuration.
+Open [Production Studio](https://www.mofkoframes.com/admin/login) and use the single configured administrator account. Sessions last up to eight hours. **Sign out** revokes the active session. An operator can revoke all sessions by rotating the session secret and deploying the configuration.
 
 ## Media
 
-- Open **Media** and use **Upload photos**, **Upload folder**, or drop files over the library. Upload accepts still JPEG, PNG and WebP within 20 MB and 50 MP at the default settings. A browser folder selection imports nested logical folders. Upload bytes go directly to S3. Studio shows per-file transfers and processing stages.
-- New photographs start as drafts. Select a thumbnail to open details, enter its alternative text, and publish when ready. The full-screen preview shows the optimized private master. **Download original** opens a private signed download with a one-minute authorization.
+- Open **Media** and use **Upload photos**, **Upload folder**, or drop files over the library. Upload accepts still JPEG, PNG and WebP within 40 MB and 50 MP at the default settings. A browser folder selection imports nested logical folders. Upload bytes go directly to S3. Studio shows per-file transfers and processing stages.
+- New photographs carry a **Draft** badge. Published photos carry a **Published** badge. Filter by status and choose **Select all** to select all matching photos across pages. **Publish drafts** applies to the selected drafts. Alternative text is optional. While editing details, use **Save details** or **Discard** to return to the photo actions. The full-screen preview shows the optimized private master. **Download original** opens a private signed download with a one-minute authorization.
 - Use the folder controls to create, rename and nest folders. Move photos using the details panel or multi-select controls. Empty folders can be deleted after confirmation. The library supports filtering by folder, gallery, status, orientation and date. **Gallery order** follows the selected gallery.
 - **Replace photograph** keeps its existing gallery and website assignments. If the photo is published, Studio switches the public revision after processing the replacement.
 - Unpublishing or archiving a photo shows the affected public galleries and website sections. A replacement is required for the shared About portrait. Gallery covers move to the first remaining photo when withdrawn. Restoring an archived photo returns it to draft. Deletion removes the record and hides current stored objects with S3 delete markers.

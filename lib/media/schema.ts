@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PHOTO_CHANGE_BATCH } from "./limits";
 
 export const id = z.string().uuid();
 export const instant = z.string().datetime();
@@ -67,7 +68,7 @@ export const assignmentsSchema = z.object({
 
 export const photoChange = z.object({
   action: z.enum(["publish", "unpublish", "archive", "restore", "delete"]),
-  photoIds: z.array(id).min(1).max(12),
+  photoIds: z.array(id).min(1).max(MAX_PHOTO_CHANGE_BATCH),
   aboutReplacementId: id.optional(),
   confirm: z.boolean().default(false),
 }).strict();

@@ -32,7 +32,7 @@ export function GalleryGrid({ images, featured = false }: { images: GalleryImage
               <button
                 type="button"
                 onClick={(event) => setSelection({ index, opener: event.currentTarget })}
-                aria-label={`Open image: ${image.alt}`}
+                aria-label={image.alt ? `Open image: ${image.alt}` : `Open image ${index + 1}`}
                 aria-haspopup="dialog"
               >
                 {photo}

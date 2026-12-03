@@ -1,0 +1,35 @@
+{
+  "results": [
+    "hosted public routes, sitemap, and public HTML/RSC privacy",
+    "desktop/mobile layouts, visible images, lightbox, mobile navigation, and screenshots",
+    "real Studio sign-in, secure cookies, expiry, CSRF, same-origin and denial",
+    "hosted concurrent manifest CAS, folder nesting, rename and move",
+    "browser-to-S3 POST, multi-upload, version exposure, oversized/malformed/unsupported input and hosted Sharp",
+    "private signed originals and thumbnails, draft privacy, metadata, publishing, CDN, and optimizer",
+    "gallery creation and ordering, website assignment, and public data cache revalidation",
+    "real upload replay, version-pinned completion, replacement CAS, retirement and CloudFront invalidation",
+    "withdrawal, cache update, intentionally empty gallery and archive/restore",
+    "hosted interrupted processing and publishing recover through the real AWS journal and retry path",
+    "logout, server-side session revocation and hosted login rate limiting"
+  ],
+  "timing": [
+    {
+      "sample": "small",
+      "pixels": 307200,
+      "sourceBytes": 5747,
+      "hostedCompletionRoundTripMs": 853
+    },
+    {
+      "sample": "large",
+      "pixels": 19440000,
+      "sourceBytes": 114343,
+      "hostedCompletionRoundTripMs": 1331
+    },
+    {
+      "sample": "max",
+      "pixels": 50000000,
+      "sourceBytes": 677482,
+      "hostedCompletionRoundTripMs": 1339
+    }
+  ]
+}

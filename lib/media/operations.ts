@@ -234,8 +234,8 @@ export function applyPhotoChange(manifest: Manifest, op: Change, now: string) {
     if (!photo) throw missing("A selected photograph no longer exists.");
     if (action === "publish") {
       if (photo.state === "published") continue;
-      if (photo.state !== "draft" || !photo.alt || !op.publications[id]) {
-        throw invalid("Only draft photographs with alternative text can be published.");
+      if (photo.state !== "draft" || !op.publications[id]) {
+        throw invalid("Only draft photographs can be published.");
       }
       photo.state = "published";
       photo.publicRevision = op.publications[id];

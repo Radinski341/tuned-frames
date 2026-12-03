@@ -1,5 +1,7 @@
 # M01 implementation report
 
+This report records the local implementation checks. The [final production report](M01-FINAL-PRODUCTION-REPORT.md) contains the live AWS and Vercel integration results and the completed Production rollout.
+
 ## Delivered
 
 - **Architecture.** The existing Next.js App Router application owns Studio, its Node.js route handlers, and the public rendering path. Zod validates versioned manifests and admin inputs. Private S3 holds the original, optimized master, thumbnail, manifest, and session records. CloudFront serves immutable WebP revisions. Media-disabled pages use the existing filesystem rendering path.

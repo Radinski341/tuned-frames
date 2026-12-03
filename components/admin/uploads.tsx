@@ -62,8 +62,8 @@ async function complete(task: UploadTask) {
   throw new Error("Try processing the upload again.");
 }
 
-export function UploadPanel({ folderId, replaceId, onComplete, children }: {
-  folderId: string | null; replaceId?: string; onComplete: (id: string) => void; children?: ReactNode;
+export function UploadPanel({ folderId, replaceId, maxUploadMB, onComplete, children }: {
+  folderId: string | null; replaceId?: string; maxUploadMB: number; onComplete: (id: string) => void; children?: ReactNode;
 }) {
   const [tasks, setTasks] = useState<UploadTask[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -97,8 +97,8 @@ export function UploadPanel({ folderId, replaceId, onComplete, children }: {
           update(task, { intentId: undefined });
         }
         const mime = uploadType(task.file);
-        if (!["image/jpeg", "image/png", "image/webp"].includes(mime) || task.file.size > 20 * 1024 ** 2) {
-          throw new Error("Choose a JPEG, PNG or WebP of up to 20 MB.");
+        if (!["image/jpeg", "image/png", "image/webp"].includes(mime) || task.file.size > maxUploadMB * 1024 ** 2) {
+          throw new Error(`Choose a JPEG, PNG or WebP of up to ${maxUploadMB} MB.`);
         }
         update(task, { state: "Authorizing", detail: undefined, progress: 0 });
         const auth = await studioPost<Authorization>("upload", {
@@ -156,7 +156,7 @@ export function UploadPanel({ folderId, replaceId, onComplete, children }: {
         <input hidden ref={(element) => { folderInput.current = element; element?.setAttribute("webkitdirectory", ""); }}
           type="file" multiple onChange={select} />
         <button type="button" onClick={() => folderInput.current?.click()}><FolderUp size={17} />Upload folder</button>
-        <span className="studio-muted">{dragging ? "Drop photos to upload" : "JPEG, PNG or WebP"}</span>
+        <span className="studio-muted">{dragging ? "Drop photos to upload" : `JPEG, PNG or WebP · Up to ${maxUploadMB} MB`}</span>
       </>}
     </div>
     {tasks.length > 0 && <ul className="studio-upload-list" aria-label="Uploads" aria-live="polite">

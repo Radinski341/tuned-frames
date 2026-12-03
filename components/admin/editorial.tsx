@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FolderOpen, Image as ImageIcon, Plus } from "lucide-react";
 import type { LibraryData } from "@/lib/media/admin-data";
 import type { Assignments, Gallery, Photo } from "@/lib/media/schema";
@@ -8,14 +8,39 @@ import { studioPost, useStudioData } from "./client";
 import { Feedback, OrderedList, queryId, Thumbnail, usePhotoLabels, type Manage } from "./shared";
 import { PhotoPicker } from "./photo-picker";
 
-function GalleryEdit({ data, gallery, manage, save }: {
-  data: LibraryData; gallery?: Gallery; manage: Manage; save: (id: string) => void;
+function GalleryEdit({ data, gallery, manage, save, setEditing }: {
+  data: LibraryData; gallery?: Gallery; manage: Manage; save: (id: string | undefined) => void; setEditing: (value: boolean) => void;
 }) {
   const [photos, setPhotos] = useState(gallery?.photos ?? []);
   const [coverId, setCover] = useState(gallery?.coverId ?? "");
   const [state, setState] = useState<Gallery["state"]>(gallery?.state ?? "draft");
   const [deleting, setDeleting] = useState(false);
+  const [fieldsChanged, setFieldsChanged] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const labels = usePhotoLabels(photos);
+  const dirty = !gallery || fieldsChanged || state !== gallery.state || coverId !== (gallery.coverId ?? "") ||
+    photos.length !== gallery.photos.length || photos.some((id, index) => id !== gallery.photos[index]);
+  useEffect(() => {
+    setEditing(dirty || deleting);
+    return () => setEditing(false);
+  }, [dirty, deleting, setEditing]);
+
+  function trackFields(event: FormEvent<HTMLFormElement>) {
+    if (!gallery) return;
+    const fields = new FormData(event.currentTarget);
+    setFieldsChanged(fields.get("title") !== gallery.title || fields.get("description") !== gallery.description ||
+      fields.has("featured") !== gallery.featured || fields.get("visibility") !== gallery.visibility ||
+      fields.get("tags") !== gallery.tags.join(", "));
+  }
+
+  function discard() {
+    if (!gallery) return save(undefined);
+    form.current?.reset();
+    setFieldsChanged(false);
+    setPhotos(gallery.photos);
+    setCover(gallery.coverId ?? "");
+    setState(gallery.state);
+  }
   const update = (images: string[]) => {
     setPhotos(images);
     if (!images.includes(coverId)) setCover(images[0] ?? "");
@@ -23,6 +48,7 @@ function GalleryEdit({ data, gallery, manage, save }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!dirty) return;
     const fields = new FormData(event.currentTarget);
     const tags = String(fields.get("tags")).split(",").map((tag) => tag.trim().toLowerCase()).filter(Boolean);
     const result = await manage(() => studioPost<{ id: string }>("edit", {
@@ -38,7 +64,7 @@ function GalleryEdit({ data, gallery, manage, save }: {
 
   return <div className="studio-panel studio-stack">
     <h2>{gallery ? gallery.title : "New gallery"}</h2>
-    <form className="studio-stack" onSubmit={submit}>
+    {!deleting && <form ref={form} className="studio-stack" onSubmit={submit} onChange={trackFields}>
       <div className="studio-field-grid">
         <label>Title<input name="title" defaultValue={gallery?.title} maxLength={120} required /></label>
         <label>URL slug<input name="slug" defaultValue={gallery?.slug} readOnly={Boolean(gallery)} pattern="[A-Za-z0-9]+([_\-][A-Za-z0-9]+)*" maxLength={100} required /></label>
@@ -60,15 +86,19 @@ function GalleryEdit({ data, gallery, manage, save }: {
         </>}
       </section>
       <div className="studio-row studio-wrap">
-        <button type="submit" className="studio-primary">Save gallery</button>
-        {gallery?.state === "published" && <a className="studio-button" href={`/${gallery.kind}/${gallery.slug}`} target="_blank" rel="noreferrer">View gallery</a>}
+        {dirty && <>
+          <button type="submit" className="studio-primary">Save gallery</button>
+          <button type="button" onClick={discard}>Discard</button>
+        </>}
+        {!dirty && gallery?.state === "published" && <a className="studio-button" href={`/${gallery.kind}/${gallery.slug}`} target="_blank" rel="noreferrer">View gallery</a>}
       </div>
-    </form>
-    {gallery && gallery.state === "draft" && <div>
+    </form>}
+    {gallery?.state === "draft" && !dirty && <div className="studio-row studio-wrap">
+      {deleting && <button type="button" onClick={() => setDeleting(false)}>Cancel</button>}
       <button type="button" className="studio-danger" onClick={async () => {
         if (!deleting) return setDeleting(true);
         const result = await manage(() => studioPost("edit", { revision: data.revision, edit: { type: "gallery-delete", id: gallery.id } }), "Gallery deleted.");
-        if (result) save("");
+        if (result) save(undefined);
       }}>{deleting ? "Confirm gallery deletion" : "Delete gallery"}</button>
     </div>}
   </div>;
@@ -76,6 +106,7 @@ function GalleryEdit({ data, gallery, manage, save }: {
 
 export function Galleries({ counter, manage }: { counter: number; manage: Manage }) {
   const { data, busy, error } = useStudioData<LibraryData>("library", counter);
+  const [editing, setEditing] = useState(false);
   const [id, setId] = useState<string | undefined>(() => {
     if (typeof window === "undefined") return undefined;
     const query = new URLSearchParams(location.search);
@@ -85,7 +116,7 @@ export function Galleries({ counter, manage }: { counter: number; manage: Manage
   return <>
     <Feedback busy={busy} error={error} />
     {data && !error && <div className="studio-editor-layout">
-      <aside className="studio-stack" aria-label="Galleries">
+      <aside className="studio-stack" aria-label="Galleries" ref={(element) => { if (element) element.inert = editing; }}>
         <button className="studio-primary" onClick={() => setId("")}><Plus size={17} /> New gallery</button>
         {data.galleries.length === 0 && <p className="studio-muted">Your galleries will appear here.</p>}
         {data.galleries.map((gallery) => <button className="studio-gallery-button" key={gallery.id} aria-pressed={id === gallery.id} onClick={() => setId(gallery.id)}>
@@ -94,7 +125,7 @@ export function Galleries({ counter, manage }: { counter: number; manage: Manage
         </button>)}
       </aside>
       {id === undefined ? <div className="studio-empty"><ImageIcon size={28} /><h2>Choose a gallery</h2><p>Select a gallery or create a collection.</p></div> :
-        <GalleryEdit key={`${id}:${current?.updatedAt}`} data={data} gallery={current} manage={manage} save={setId} />}
+        <GalleryEdit key={`${id}:${current?.updatedAt}`} data={data} gallery={current} manage={manage} save={setId} setEditing={setEditing} />}
     </div>}
   </>;
 }
@@ -150,14 +181,16 @@ function WebsiteForm({ data, manage }: { data: LibraryData; manage: Manage }) {
   const update = <T extends keyof Assignments>(key: T, next: Assignments[T]) => setValue((old) => ({ ...old, [key]: next }));
   const signature = data.galleries.find((gallery) => gallery.id === value.signatureGalleryId);
   const dirty = JSON.stringify(data.assignments) !== JSON.stringify(value);
+  const discard = () => { setValue(data.assignments); setRevision(data.revision); };
   return <div className="studio-stack">
-    <div className="studio-row studio-wrap">
-      <button className="studio-primary" disabled={!dirty} onClick={async () => {
+    {dirty && <div className="studio-row studio-wrap">
+      <button className="studio-primary" onClick={async () => {
         const result = await manage(() => studioPost<{ revision: number }>("edit", { revision, edit: { type: "website-save", value } }), "Website assignments saved.");
         if (result) setRevision(result.revision);
       }}>Save website assignments</button>
-      {revision !== data.revision && <button onClick={() => { setValue(data.assignments); setRevision(data.revision); }}>Reload current assignments</button>}
-    </div>
+      <button type="button" onClick={discard}>Discard</button>
+    </div>}
+    {!dirty && revision !== data.revision && <button onClick={discard}>Reload current assignments</button>}
     <div className="studio-website-grid">
       <section className="studio-panel studio-stack studio-two-columns">
         <h2>Selected Work</h2>

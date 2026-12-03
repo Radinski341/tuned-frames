@@ -19,6 +19,27 @@ function failure(response: ServerResponse, status: number, code: string) {
   respond(response, status, `<Error><Code>${code}</Code><Message>Fixture response</Message></Error>`, { "Content-Type": "application/xml" });
 }
 
+function splitPresignedPost(payload: Buffer, contentType: string) {
+  const boundary = /(?:^|;)\s*boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType);
+  const token = boundary?.[1] ?? boundary?.[2];
+  if (!token) return null;
+  const separator = `\r\n--${token}\r\n`;
+  const closing = `\r\n--${token}--`;
+  const end = payload.lastIndexOf(closing);
+  const start = end < 0 ? -1 : payload.lastIndexOf(separator, end - 1);
+  if (start < 0) return null;
+  const headersEnd = payload.indexOf("\r\n\r\n", start + separator.length);
+  if (headersEnd < 0 || headersEnd + 4 > end) return null;
+  const headers = payload.toString("utf8", start + separator.length, headersEnd);
+  if (!/^Content-Disposition: form-data; name="file"; filename=/im.test(headers)) return null;
+
+  // The presigned form puts the file last. Keep its exact wire bytes and parse only the small text fields.
+  return {
+    file: payload.subarray(headersEnd + 4, end),
+    fields: Buffer.concat([payload.subarray(0, start), Buffer.from(`${closing}\r\n`)]),
+  };
+}
+
 export async function mediaFixture({ appOrigin, bucket = "m01-fixture-bucket" }: { appOrigin: string; bucket?: string }) {
   const versions = new Map<string, Version[]>();
   const invalidations: string[] = [];
@@ -64,22 +85,23 @@ export async function mediaFixture({ appOrigin, bucket = "m01-fixture-bucket" }:
     if (!url.pathname.startsWith(prefix) && url.pathname !== `/${bucket}`) return failure(response, 404, "NoSuchBucket");
     if (method === "POST") {
       const payload = await bytes(request);
+      const contentType = request.headers["content-type"] ?? "";
+      const parts = splitPresignedPost(payload, contentType);
+      if (!parts) return failure(response, 403, "AccessDenied");
       const multipart = await new Request("http://fixture.invalid", {
-        method: "POST", headers: { "content-type": request.headers["content-type"] ?? "" },
-        body: new Uint8Array(payload),
+        method: "POST", headers: { "content-type": contentType }, body: new Uint8Array(parts.fields),
       }).formData();
       const policy = JSON.parse(Buffer.from(String(multipart.get("Policy")), "base64").toString("utf8"));
       const key = String(multipart.get("key"));
       const intent = String(multipart.get("x-amz-meta-intent"));
       const type = String(multipart.get("Content-Type"));
-      const file = multipart.get("file");
-      if (typeof file === "string" || !file || !key.startsWith("staging/uploads/") ||
+      if (!key.startsWith("staging/uploads/") ||
           !policy.conditions.some((condition: { key?: string }) => condition.key === key) ||
           !policy.conditions.some((condition: Record<string, string>) => condition["x-amz-meta-intent"] === intent) ||
           !policy.conditions.some((condition: Record<string, string>) => condition["Content-Type"] === type) ||
           !policy.conditions.some((condition: unknown) => Array.isArray(condition) && condition[0] === "content-length-range" &&
-            condition[1] === file.size && condition[2] === file.size)) return failure(response, 403, "AccessDenied");
-      const stored = write(key, Buffer.from(await file.arrayBuffer()), type, { intent });
+            condition[1] === parts.file.length && condition[2] === parts.file.length)) return failure(response, 403, "AccessDenied");
+      const stored = write(key, parts.file, type, { intent });
       return respond(response, 201, "", { ...cors, etag: stored.tag, "x-amz-version-id": stored.version });
     }
     const key = decodeURIComponent(url.pathname.slice(prefix.length));
@@ -120,7 +142,7 @@ export async function mediaFixture({ appOrigin, bucket = "m01-fixture-bucket" }:
   return {
     endpoint, bucket, keys, current, write, writes, deletes, manifest, failures, invalidations,
     env: {
-      MEDIA_ENABLED: "true", MEDIA_AWS_REGION: "eu-central-1", MEDIA_S3_BUCKET: bucket,
+      MEDIA_ENABLED: "true", MEDIA_MAX_UPLOAD_MB: "", MEDIA_AWS_REGION: "eu-central-1", MEDIA_S3_BUCKET: bucket,
       MEDIA_CDN_BASE_URL: "https://cdn.example.com", MEDIA_CLOUDFRONT_DISTRIBUTION_ID: "EFIXTURE12345",
       MEDIA_AWS_ROLE_ARN: "", AWS_ACCESS_KEY_ID: "fixture-access", AWS_SECRET_ACCESS_KEY: "fixture-secret",
       AWS_SESSION_TOKEN: "", AWS_ENDPOINT_URL_S3: endpoint, AWS_ENDPOINT_URL_CLOUDFRONT: endpoint, APP_URL: appOrigin,

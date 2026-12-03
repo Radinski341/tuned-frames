@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
-import { access } from "node:fs/promises";
+import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { chromium, expect } from "@playwright/test";
 import sharp from "sharp";
 import { makePasswordHash } from "../lib/media/password";
 import type { LibraryData } from "../lib/media/admin-data";
+import type { Manifest } from "../lib/media/schema";
 import { mediaFixture } from "./media-fixture";
 
 const email = "test@example.com";
@@ -115,7 +118,15 @@ test("browser and Next.js routes against isolated S3 and CloudFront wire fixture
   assert.equal(fixture.keys().filter((key) => key.startsWith("staging/uploads/")).length, 2);
   await expect(page.getByRole("button", { name: "Open Roadscape" })).toBeVisible();
   await page.getByRole("button", { name: "Open Roadscape" }).click();
-  await expect(page.getByRole("complementary", { name: "Photograph details" })).toBeVisible();
+  const details = page.getByRole("complementary", { name: "Photograph details" });
+  await expect(details.getByText("Draft", { exact: true })).toBeVisible();
+  await expect(details.getByRole("button", { name: "Save details" })).toHaveCount(0);
+  await details.getByLabel("Description").fill("Discard this edit");
+  await expect(details.getByRole("button")).toHaveCount(2);
+  await expect(details.getByRole("button", { name: "Save details" })).toHaveClass("studio-primary");
+  await details.getByRole("button", { name: "Discard" }).click();
+  await expect(details.getByLabel("Description")).toHaveValue("");
+  await expect(details.getByRole("button", { name: "Archive" })).toBeVisible();
   await page.getByLabel("Alternative text").fill("Landscape from the road");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Photograph details saved.")).toBeVisible();
@@ -240,20 +251,38 @@ test("browser and Next.js routes against isolated S3 and CloudFront wire fixture
   assert.equal((await post("complete", { intentId: corrupt.stage.intentId, version: corruptVersion })).status(), 422);
   assert.equal((await post("discard", { id: corrupt.stage.intentId })).status(), 200);
   assert.equal((await post("complete", { intentId: corrupt.stage.intentId, version: corruptVersion })).status(), 409);
-  assert.equal((await post("upload", { mime: "image/png", filename: "large.png", bytes: 20 * 1024 ** 2 + 1, folderId: null })).status(), 422);
+  const maxBytes = 40 * 1024 ** 2;
+  const sizeLimit = await post("upload", { mime: "image/png", filename: "large.png", bytes: maxBytes, folderId: null });
+  assert.equal(sizeLimit.status(), 201, await sizeLimit.text());
+  assert.equal((await post("discard", { id: (await sizeLimit.json()).intentId })).status(), 200);
+  assert.equal((await post("upload", { mime: "image/png", filename: "large.png", bytes: maxBytes + 1, folderId: null })).status(), 422);
 
-  const portraitAlt = await edit({ type: "photo-save", id: portrait.id, updatedAt: portrait.updatedAt, value: {
-    title: portrait.title, alt: "Portrait composition", description: "", folderId, focal: null,
-  } });
-  assert.equal(portraitAlt.status(), 200, await portraitAlt.text());
-  const secondPublication = await post("change", { revision: (await library()).revision, operationId: randomUUID(),
-    change: { action: "publish", photoIds: [portrait.id] } });
-  assert.equal(secondPublication.status(), 200, await secondPublication.text());
+  await page.goto("/admin/media");
+  await expect(page.locator("article").filter({ has: page.getByRole("button", { name: "Open Roadscape" }) }).getByText("Published", { exact: true })).toBeVisible();
+  await expect(page.locator("article").filter({ has: page.getByRole("button", { name: "Open Track day" }) }).getByText("Draft", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Select all 2" }).click();
+  await page.getByRole("button", { name: "Publish 1 draft" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+  await expect.poll(async () => (await library()).counts.published).toBe(2);
+  assert.equal((await library()).photos.find((photo) => photo.id === portrait.id)?.alt, "");
+
+  await page.getByRole("button", { name: "Open Roadscape" }).click();
+  await details.getByLabel("Alternative text").fill("");
+  await expect(details.getByRole("button", { name: "Unpublish", exact: true })).toHaveCount(0);
+  await details.getByRole("button", { name: "Save details" }).click();
+  await expect(details.getByRole("button", { name: "Unpublish", exact: true })).toBeVisible();
+  await expect.poll(async () => (await library()).photos.find((photo) => photo.id === landscape.id)?.alt).toBe("");
   const { id: _galleryId, updatedAt: _updated, ...galleryFields } = gallery;
   assert.equal((await edit({ type: "gallery-save", id: gallery.id,
     value: { ...galleryFields, photos: [landscape.id, portrait.id] } })).status(), 200);
+  assert.match(await (await client.get("/albums/Fixture-Gallery")).text(), /Open image 2/);
   await page.goto(`/admin/galleries?gallery=${gallery.id}`);
   const order = page.getByRole("list", { name: "Gallery order" });
+  await expect(page.getByRole("link", { name: "View gallery" })).toBeVisible();
+  await page.getByLabel("Description").fill("Discard this gallery edit");
+  await expect(page.getByRole("link", { name: "View gallery" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(page.getByLabel("Description")).toHaveValue("");
   await order.getByRole("button", { name: "Move item 2 up" }).click();
   await page.getByRole("button", { name: "Save gallery" }).click();
   await expect.poll(async () => (await library()).galleries.find((item) => item.id === gallery.id)?.photos[0]).toBe(portrait.id);
@@ -265,9 +294,47 @@ test("browser and Next.js routes against isolated S3 and CloudFront wire fixture
   assert.ok((await (await client.get("/albums/Fixture-Gallery")).text()).includes("No photographs in this collection yet."));
   assert.doesNotMatch(await (await client.get("/")).text(), /cdn\.example\.com\/public\/images\//);
 
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin/media");
-  await page.getByRole("button", { name: "Open Roadscape" }).click();
+  const bigPng = await sharp({ create: { width: 3000, height: 2400, channels: 3, background: "#456277" } })
+    .png({ compressionLevel: 0 }).toBuffer();
+  assert.ok(bigPng.byteLength > 20 * 1024 ** 2 && bigPng.byteLength < maxBytes);
+  const uploadDirectory = await mkdtemp(join(tmpdir(), "mofko-large-upload-"));
+  t.after(() => rm(uploadDirectory, { recursive: true, force: true }));
+  const largeFile = join(uploadDirectory, "Large upload.png");
+  await writeFile(largeFile, bigPng);
+  await expect(page.getByText("JPEG, PNG or WebP · Up to 40 MB")).toBeVisible();
+  await page.locator('input[type="file"][accept]').first().setInputFiles(largeFile);
+  const largeUpload = page.getByRole("list", { name: "Uploads" }).getByRole("listitem").filter({ hasText: "Large upload.png" });
+  await expect(largeUpload).toContainText(/Complete|Failed/, { timeout: 45_000 });
+  assert.match((await largeUpload.textContent()) ?? "", /Complete/);
+  assert.equal((await library()).photos.find((photo) => photo.title === "Large upload")?.asset.originalBytes, bigPng.byteLength);
+
+  const manifest: Manifest = fixture.manifest();
+  const source = manifest.photos[portrait.id];
+  const asset = source.asset.revisionId;
+  const master = fixture.current(`private/masters/${source.id}/${asset}.webp`)!;
+  const thumbnail = fixture.current(`private/masters/${source.id}/${asset}-preview.webp`)!;
+  for (let index = 1; index <= 31; index += 1) {
+    const id = randomUUID();
+    manifest.photos[id] = { ...source, id, title: `Bulk fixture ${index}` };
+    fixture.write(`private/masters/${id}/${asset}.webp`, master.bytes, master.type, master.metadata);
+    fixture.write(`private/masters/${id}/${asset}-preview.webp`, thumbnail.bytes, thumbnail.type, thumbnail.metadata);
+  }
+  fixture.write("private/manifests/library.json", Buffer.from(JSON.stringify(manifest)), "application/json", {});
+  assert.equal((await library()).totalPhotos, Object.keys(manifest.photos).length);
+  await page.goto("/admin/media");
+  await page.getByRole("searchbox", { name: "Search photos and folders" }).fill("Bulk fixture");
+  await page.getByRole("button", { name: "Select all 31" }).click();
+  await page.getByRole("navigation", { name: "Library pages" }).getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Library pages" })).toHaveText(/Page 2 of 2/);
+  await expect(page.getByRole("checkbox", { name: /Select Bulk fixture/ })).toBeChecked();
+  await page.getByRole("button", { name: "Publish 31 drafts" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+  await expect.poll(async () => (await library()).counts.published, { timeout: 35_000 }).toBe(31);
+  await expect(page.getByText("31 photographs published.", { exact: true })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/admin/media?photo=${landscape.id}`);
   await expect(page.getByRole("complementary", { name: "Photograph details" })).toBeVisible();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   await page.getByRole("button", { name: "View full-screen preview" }).click();

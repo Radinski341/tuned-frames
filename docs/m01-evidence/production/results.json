@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "canonical public pages, sitemap, robots, and unchanged SEO metadata",
+    "public layouts, ten Selected Work positions, signature and Automotive, gallery image counts, responsive images, lightbox, navigation and motion hooks",
+    "Production Studio sign-in, secure session, 15 migrated photos, assignments, and managed storage totals",
+    "live browser-to-S3 upload, hosted processing and publication through an unlisted synthetic gallery without redeploy",
+    "synthetic gallery and photo removed, original assignments and record count preserved, and logout verified"
+  ]
+}

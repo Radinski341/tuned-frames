@@ -28,8 +28,8 @@ export function validateManifest(input: unknown): Manifest {
   }
   for (const [id, photo] of Object.entries(photos)) {
     if (id !== photo.id || (photo.folderId && !folders[photo.folderId])) throw invalid("A photograph has an invalid folder or identifier.");
-    if ((photo.state === "published") !== Boolean(photo.publicRevision) || (photo.publicRevision && !photo.alt)) {
-      throw invalid("Published photographs need alternative text and a published image.");
+    if ((photo.state === "published") !== Boolean(photo.publicRevision)) {
+      throw invalid("The photograph's published image does not match its status.");
     }
   }
 

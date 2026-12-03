@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { invalid, missing, conflict } from "./config";
+import { MAX_PHOTO_MOVE_BATCH } from "./limits";
 import { editorialChange, requireIdle, requireRevision, updateManifest } from "./manifest";
 import { alt, assignmentsSchema, description, galleryInput, id, instant, point, revision, title, type Manifest } from "./schema";
 
@@ -8,8 +9,8 @@ const folderInput = z.object({ title, parentId: id.nullable() }).strict();
 export const editInput = z.discriminatedUnion("type", [
   z.object({ type: z.literal("folder-save"), id: id.optional(), value: folderInput }).strict(),
   z.object({ type: z.literal("folder-delete"), id }).strict(),
-  z.object({ type: z.literal("photo-save"), id, updatedAt: instant, value: z.object({ title, alt, description, folderId: id.nullable(), focal: point.nullable() }).strict() }).strict(),
-  z.object({ type: z.literal("photo-move"), ids: z.array(id).min(1).max(100), folderId: id.nullable() }).strict(),
+  z.object({ type: z.literal("photo-save"), id, updatedAt: instant, value: z.object({ title, alt: alt.optional(), description, folderId: id.nullable(), focal: point.nullable() }).strict() }).strict(),
+  z.object({ type: z.literal("photo-move"), ids: z.array(id).min(1).max(MAX_PHOTO_MOVE_BATCH), folderId: id.nullable() }).strict(),
   z.object({ type: z.literal("gallery-save"), id: id.optional(), value: galleryInput }).strict(),
   z.object({ type: z.literal("gallery-delete"), id }).strict(),
   z.object({ type: z.literal("website-save"), value: assignmentsSchema }).strict(),

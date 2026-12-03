@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaConfig } from "./config";
 import { id, photoState, type Manifest, type Photo } from "./schema";
 
 export const libraryQuery = z.object({
@@ -49,7 +50,8 @@ export function libraryData(manifest: Manifest, query: z.infer<typeof libraryQue
   }
   return {
     revision, folders: Object.values(folders), galleries: Object.values(galleries), assignments, operations, counts,
-    totalPhotos: photos.length, matchCount: filtered.length, page, pageSize: PAGE_SIZE,
+    totalPhotos: photos.length, matchCount: filtered.length, page, pageSize: PAGE_SIZE, maxUploadMB: mediaConfig().maxUploadMB,
+    matchingPhotos: filtered.map(({ id, state, folderId }) => ({ id, state, folderId })),
     photos: filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
     recentUploads: recent.slice(0, 5),
     recentGalleries: Object.values(galleries).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5),

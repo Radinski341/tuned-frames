@@ -13,8 +13,9 @@ export const missing = (message: string) => new MediaError(404, "missing", messa
 export const unavailable = (message: string) => new MediaError(503, "unavailable", message);
 export const mediaEnabled = () => process.env.MEDIA_ENABLED === "true";
 
+const MAX_UPLOAD_MB = 40;
 const limits = z.object({
-  maxUploadMB: z.coerce.number().int().min(1).max(20),
+  maxUploadMB: z.coerce.number().int().min(1).max(MAX_UPLOAD_MB),
   maxPixels: z.coerce.number().int().min(1).max(50_000_000),
   maxEdge: z.coerce.number().int().min(1).max(3200),
   quality: z.coerce.number().int().min(1).max(100),
@@ -28,7 +29,7 @@ export function mediaConfig() {
   const distribution = process.env.MEDIA_CLOUDFRONT_DISTRIBUTION_ID;
   const role = process.env.MEDIA_AWS_ROLE_ARN || undefined;
   const settings = limits.safeParse({
-    maxUploadMB: process.env.MEDIA_MAX_UPLOAD_MB || 20,
+    maxUploadMB: process.env.MEDIA_MAX_UPLOAD_MB || MAX_UPLOAD_MB,
     maxPixels: process.env.MEDIA_MAX_INPUT_PIXELS || 50_000_000,
     maxEdge: process.env.MEDIA_MAX_IMAGE_WIDTH || 3200,
     quality: process.env.MEDIA_WEBP_QUALITY || 85,
