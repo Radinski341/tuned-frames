@@ -6,14 +6,15 @@ export const SITE_TITLE = "Mofko Frames — Photographer, Filmmaker & Visual Cre
 export const SITE_DESCRIPTION =
   "Mofko Frames is a photography and filmmaking portfolio based in North Macedonia and Bulgaria, working worldwide across automotive, weddings, real estate and commercial media.";
 export const LOCATION = "North Macedonia & Bulgaria";
-export const CONTACT_EMAIL = "tunedframes@gmail.com";
-export const INSTAGRAM_URL = "https://www.instagram.com/tuned_frames/";
-export const YOUTUBE_URL = "https://www.youtube.com/";
+export const CONTACT_EMAIL = "mofkoframes@gmail.com";
+export const INSTAGRAM_URL = "https://www.instagram.com/mofkoframes";
+export const YOUTUBE_URL = "https://www.youtube.com/@MoffWizz";
 
 export const PRIMARY_LINKS = [
   { href: "/", label: "Home" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/about", label: "About" },
+  { href: "/gear", label: "Gear" },
   { href: "/contact", label: "Contact" },
 ];
 

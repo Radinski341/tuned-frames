@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480" fill="none" stroke="#777" stroke-opacity=".32" stroke-width=".65">
+<defs><path id="contour" d="M-100 100C-30-10 110-30 170 40S190 210 300 180 400-30 500 20 530 240 650 170 800 260 730 380 520 520 420 410 240 350 190 420 20 510-40 390-150 260-100 100Z"/></defs>
+<use href="#contour"/>
+<use href="#contour" transform="translate(32 24) scale(.9)"/>
+<use href="#contour" transform="translate(64 48) scale(.8)"/>
+<use href="#contour" transform="translate(96 72) scale(.7)"/>
+<use href="#contour" transform="translate(128 96) scale(.6)"/>
+<use href="#contour" transform="translate(160 120) scale(.5)"/>
+<use href="#contour" transform="translate(192 144) scale(.4)"/>
+<use href="#contour" transform="translate(224 168) scale(.3)"/>
+</svg>

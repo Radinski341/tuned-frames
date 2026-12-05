@@ -25,8 +25,8 @@ export function ActionLink({ href, solid, children }: { href: string; solid?: bo
 export function SocialLinks({ icons = false }: { icons?: boolean }) {
   return (
     <>
-      <a href={INSTAGRAM_URL}>{icons && <Instagram aria-hidden size={16} />}Instagram</a>
-      <a href={YOUTUBE_URL}>{icons && <Youtube aria-hidden size={16} />}YouTube</a>
+      <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">{icons && <Instagram aria-hidden size={16} />}Instagram</a>
+      <a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer">{icons && <Youtube aria-hidden size={16} />}YouTube</a>
     </>
   );
 }

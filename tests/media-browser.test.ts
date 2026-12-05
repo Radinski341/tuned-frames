@@ -163,6 +163,60 @@ test("browser and Next.js routes against isolated S3 and CloudFront wire fixture
   const gallery = state.galleries.find((gallery) => gallery.slug === "Fixture-Gallery")!;
   assert.ok(gallery && gallery.state === "published");
 
+  // Categories are managed explicitly, with multiple assignments and live public filters.
+  await page.getByRole("button", { name: "Manage categories" }).click();
+  const categoriesDialog = page.getByRole("dialog", { name: "Manage categories" });
+  await categoriesDialog.getByLabel("New category").fill("Automotive");
+  await categoriesDialog.getByRole("button", { name: "Create category" }).click();
+  await expect.poll(async () => (await library()).categories.length).toBe(1);
+  await expect(categoriesDialog.getByText("Automotive", { exact: true })).toBeVisible();
+  await categoriesDialog.getByLabel("New category").fill("Events");
+  await categoriesDialog.getByRole("button", { name: "Create category" }).click();
+  await expect.poll(async () => (await library()).categories.length).toBe(2);
+  await expect(categoriesDialog.getByText("Events", { exact: true })).toBeVisible();
+  await categoriesDialog.getByRole("button", { name: "Close dialog" }).click();
+  await page.getByRole("checkbox", { name: "Automotive", exact: true }).check();
+  assert.equal(await page.getByRole("button", { name: "Manage categories" }).evaluate((node) => Boolean(node.closest("[inert]"))), true);
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Automotive", exact: true })).not.toBeChecked();
+  await page.getByRole("checkbox", { name: "Automotive", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Events", exact: true }).check();
+  await page.getByRole("button", { name: "Save gallery", exact: true }).click();
+  await expect.poll(async () => (await library()).galleries.find((item) => item.id === gallery.id)?.categoryIds.length).toBe(2);
+  const publicPage = await context.newPage();
+  await publicPage.goto(`${origin}/portfolio#automotive`);
+  await expect(publicPage.getByRole("button", { name: "Automotive", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(publicPage.getByRole("status")).toHaveText("1 collection");
+  await publicPage.getByRole("button", { name: "Events", exact: true }).click();
+  await expect(publicPage).toHaveURL(/#events$/);
+  await publicPage.goto(`${origin}/portfolio#unknown`);
+  await expect(publicPage.getByRole("button", { name: "All work", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Manage categories" }).click();
+  const automotiveRow = categoriesDialog.locator("section").filter({ hasText: "Automotive" });
+  await automotiveRow.getByRole("button", { name: "Rename", exact: true }).click();
+  await categoriesDialog.getByLabel("Rename category").fill("Cars & Motion");
+  await categoriesDialog.getByRole("button", { name: "Save name", exact: true }).click();
+  await expect(categoriesDialog.getByText("Cars & Motion", { exact: true })).toBeVisible();
+  await publicPage.goto(`${origin}/portfolio#automotive`);
+  await publicPage.reload();
+  await expect(publicPage.getByRole("button", { name: "Cars & Motion", exact: true })).toHaveAttribute("aria-pressed", "true");
+  assert.equal((await post("edit", { revision: (await library()).revision, edit: { type: "category-save", value: { name: "Blocked" } } }, "invalid-token")).status(), 403);
+  for (const name of ["Cars & Motion", "Events"]) {
+    const row = categoriesDialog.locator("section").filter({ hasText: name });
+    await row.getByRole("button", { name: "Delete", exact: true }).click();
+    await row.getByRole("button", { name: "Confirm deletion", exact: true }).click();
+    await expect(categoriesDialog.getByText(name, { exact: true })).toHaveCount(0);
+  }
+  await expect.poll(async () => (await library()).galleries.find((item) => item.id === gallery.id)?.categoryIds.length).toBe(0);
+  await publicPage.goto(`${origin}/portfolio#automotive`);
+  await publicPage.reload();
+  await expect(publicPage.getByRole("button", { name: "All work", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(publicPage.getByRole("group", { name: "Filter collections" }).getByRole("button")).toHaveCount(1);
+  await publicPage.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await publicPage.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await publicPage.close();
+  await categoriesDialog.getByRole("button", { name: "Close dialog" }).click();
+
   await page.getByRole("navigation", { name: "Studio" }).getByRole("link", { name: "Website" }).click();
   await page.getByLabel("Signature gallery").selectOption(gallery.id);
   const selected = page.getByRole("heading", { name: "Selected Work" }).locator("..");

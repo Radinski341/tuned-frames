@@ -7,6 +7,8 @@ import { alt, assignmentsSchema, description, galleryInput, id, instant, point, 
 
 const folderInput = z.object({ title, parentId: id.nullable() }).strict();
 export const editInput = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("category-save"), id: id.optional(), value: z.object({ name: title }).strict() }).strict(),
+  z.object({ type: z.literal("category-delete"), id }).strict(),
   z.object({ type: z.literal("folder-save"), id: id.optional(), value: folderInput }).strict(),
   z.object({ type: z.literal("folder-delete"), id }).strict(),
   z.object({ type: z.literal("photo-save"), id, updatedAt: instant, value: z.object({ title, alt: alt.optional(), description, folderId: id.nullable(), focal: point.nullable() }).strict() }).strict(),
@@ -23,6 +25,34 @@ type EditResult = { id?: string; refresh: boolean };
 
 export function applyEdit(manifest: Manifest, edit: Edit, newId: string, now: string): EditResult {
   switch (edit.type) {
+    case "category-save": {
+      const previous = edit.id ? manifest.categories[edit.id] : undefined;
+      if (edit.id && !previous) throw missing("Category not found.");
+      const name = edit.value.name.trim();
+      if (Object.values(manifest.categories).some((item) => item.id !== edit.id && item.name.toLowerCase() === name.toLowerCase())) {
+        throw invalid("A category already uses that name.");
+      }
+      const categoryId = edit.id ?? newId;
+      const base = name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/g, "") || "category";
+      let slug = previous?.slug ?? base;
+      if (!previous) {
+        let suffix = 2;
+        while (slug === "all" || Object.values(manifest.categories).some((item) => item.slug === slug)) slug = `${base}-${suffix++}`;
+      }
+      manifest.categories[categoryId] = { id: categoryId, name, slug };
+      return { id: categoryId, refresh: true };
+    }
+    case "category-delete": {
+      if (!manifest.categories[edit.id]) throw missing("Category not found.");
+      for (const gallery of Object.values(manifest.galleries)) {
+        if (gallery.categoryIds.includes(edit.id)) {
+          gallery.categoryIds = gallery.categoryIds.filter((id) => id !== edit.id);
+          gallery.updatedAt = now;
+        }
+      }
+      delete manifest.categories[edit.id];
+      return { refresh: true };
+    }
     case "folder-save": {
       if (edit.id && !manifest.folders[edit.id]) throw missing("Folder not found.");
       const folderId = edit.id ?? newId;

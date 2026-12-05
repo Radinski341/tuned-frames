@@ -6,6 +6,7 @@ import type { LibraryData } from "@/lib/media/admin-data";
 import type { Assignments, Gallery, Photo } from "@/lib/media/schema";
 import { studioPost, useStudioData } from "./client";
 import { Feedback, OrderedList, queryId, Thumbnail, usePhotoLabels, type Manage } from "./shared";
+import { CategoryManager } from "./categories";
 import { PhotoPicker } from "./photo-picker";
 
 function GalleryEdit({ data, gallery, manage, save, setEditing }: {
@@ -14,11 +15,12 @@ function GalleryEdit({ data, gallery, manage, save, setEditing }: {
   const [photos, setPhotos] = useState(gallery?.photos ?? []);
   const [coverId, setCover] = useState(gallery?.coverId ?? "");
   const [state, setState] = useState<Gallery["state"]>(gallery?.state ?? "draft");
+  const [categoryIds, setCategoryIds] = useState(gallery?.categoryIds ?? []);
   const [deleting, setDeleting] = useState(false);
   const [fieldsChanged, setFieldsChanged] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const labels = usePhotoLabels(photos);
-  const dirty = !gallery || fieldsChanged || state !== gallery.state || coverId !== (gallery.coverId ?? "") ||
+  const dirty = !gallery || JSON.stringify([...categoryIds].sort()) !== JSON.stringify([...gallery.categoryIds].sort()) || fieldsChanged || state !== gallery.state || coverId !== (gallery.coverId ?? "") ||
     photos.length !== gallery.photos.length || photos.some((id, index) => id !== gallery.photos[index]);
   useEffect(() => {
     setEditing(dirty || deleting);
@@ -29,8 +31,7 @@ function GalleryEdit({ data, gallery, manage, save, setEditing }: {
     if (!gallery) return;
     const fields = new FormData(event.currentTarget);
     setFieldsChanged(fields.get("title") !== gallery.title || fields.get("description") !== gallery.description ||
-      fields.has("featured") !== gallery.featured || fields.get("visibility") !== gallery.visibility ||
-      fields.get("tags") !== gallery.tags.join(", "));
+      fields.has("featured") !== gallery.featured || fields.get("visibility") !== gallery.visibility);
   }
 
   function discard() {
@@ -40,6 +41,7 @@ function GalleryEdit({ data, gallery, manage, save, setEditing }: {
     setPhotos(gallery.photos);
     setCover(gallery.coverId ?? "");
     setState(gallery.state);
+    setCategoryIds(gallery.categoryIds);
   }
   const update = (images: string[]) => {
     setPhotos(images);
@@ -50,13 +52,12 @@ function GalleryEdit({ data, gallery, manage, save, setEditing }: {
     event.preventDefault();
     if (!dirty) return;
     const fields = new FormData(event.currentTarget);
-    const tags = String(fields.get("tags")).split(",").map((tag) => tag.trim().toLowerCase()).filter(Boolean);
     const result = await manage(() => studioPost<{ id: string }>("edit", {
       revision: data.revision,
       edit: { type: "gallery-save", id: gallery?.id, value: {
         kind: gallery?.kind ?? fields.get("kind"), slug: gallery?.slug ?? fields.get("slug"),
         title: fields.get("title"), description: fields.get("description"), featured: fields.has("featured"),
-        visibility: fields.get("visibility"), state, tags: Array.from(new Set(tags)), photos, coverId: coverId || null,
+        visibility: fields.get("visibility"), state, tags: gallery?.tags ?? [], categoryIds, photos, coverId: coverId || null,
       } },
     }), "Gallery saved.");
     if (result) save(result.id);
@@ -71,8 +72,15 @@ function GalleryEdit({ data, gallery, manage, save, setEditing }: {
         <label>Route<select name="kind" defaultValue={gallery?.kind ?? "albums"} disabled={Boolean(gallery)}><option value="albums">Albums</option><option value="events">Events</option></select></label>
         <label>Visibility<select name="visibility" defaultValue={gallery?.visibility ?? "listed"}><option value="listed">Listed</option><option value="unlisted">Unlisted · direct link only</option></select></label>
         <label>Status<select value={state} onChange={(event) => setState(event.target.value as Gallery["state"])}><option value="draft">Draft</option><option value="published">Published</option></select></label>
-        <label>Portfolio tags<input name="tags" defaultValue={gallery?.tags.join(", ")} maxLength={820} placeholder="automotive, events" /></label>
+
       </div>
+      <fieldset className="studio-stack">
+        <legend>Categories</legend>
+        {data.categories.length === 0 && <p className="studio-muted">No categories yet. Save or discard your changes, then use Manage categories.</p>}
+        {data.categories.map((category) => <label className="studio-check" key={category.id}>
+          <input type="checkbox" checked={categoryIds.includes(category.id)} onChange={(event) => setCategoryIds(event.target.checked ? [...categoryIds, category.id] : categoryIds.filter((id) => id !== category.id))} />{category.name}
+        </label>)}
+      </fieldset>
       <label>Description<textarea name="description" rows={3} maxLength={2000} defaultValue={gallery?.description} /></label>
       <label className="studio-check"><input name="featured" type="checkbox" defaultChecked={gallery?.featured} /> Featured gallery</label>
       <section className="studio-stack studio-separator" aria-label="Gallery photographs">
@@ -112,11 +120,13 @@ export function Galleries({ counter, manage }: { counter: number; manage: Manage
     const query = new URLSearchParams(location.search);
     return query.has("create") ? "" : queryId(query.get("gallery"));
   });
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const current = data?.galleries.find((gallery) => gallery.id === id);
   return <>
     <Feedback busy={busy} error={error} />
     {data && !error && <div className="studio-editor-layout">
       <aside className="studio-stack" aria-label="Galleries" ref={(element) => { if (element) element.inert = editing; }}>
+        <button type="button" onClick={() => setCategoriesOpen(true)}>Manage categories</button>
         <button className="studio-primary" onClick={() => setId("")}><Plus size={17} /> New gallery</button>
         {data.galleries.length === 0 && <p className="studio-muted">Your galleries will appear here.</p>}
         {data.galleries.map((gallery) => <button className="studio-gallery-button" key={gallery.id} aria-pressed={id === gallery.id} onClick={() => setId(gallery.id)}>
@@ -127,6 +137,7 @@ export function Galleries({ counter, manage }: { counter: number; manage: Manage
       {id === undefined ? <div className="studio-empty"><ImageIcon size={28} /><h2>Choose a gallery</h2><p>Select a gallery or create a collection.</p></div> :
         <GalleryEdit key={`${id}:${current?.updatedAt}`} data={data} gallery={current} manage={manage} save={setId} setEditing={setEditing} />}
     </div>}
+    {categoriesOpen && data && <CategoryManager data={data} manage={manage} close={() => setCategoriesOpen(false)} />}
   </>;
 }
 

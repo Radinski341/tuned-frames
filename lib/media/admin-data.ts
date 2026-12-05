@@ -49,7 +49,7 @@ export function libraryData(manifest: Manifest, query: z.infer<typeof libraryQue
     counts.bytes += asset.originalBytes + asset.masterBytes + asset.previewBytes + (state === "published" ? asset.masterBytes : 0);
   }
   return {
-    revision, folders: Object.values(folders), galleries: Object.values(galleries), assignments, operations, counts,
+    revision, categories: Object.values(manifest.categories).sort((a, b) => a.name.localeCompare(b.name)), folders: Object.values(folders), galleries: Object.values(galleries), assignments, operations, counts,
     totalPhotos: photos.length, matchCount: filtered.length, page, pageSize: PAGE_SIZE, maxUploadMB: mediaConfig().maxUploadMB,
     matchingPhotos: filtered.map(({ id, state, folderId }) => ({ id, state, folderId })),
     photos: filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),

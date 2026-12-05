@@ -5,16 +5,15 @@ export const metadata = pageMetadata("Gear", "The Sony cameras, lenses, stabilis
 
 const CORE_GEAR = [
   { label: "Main Camera", value: "Sony A7 IV" },
-  { label: "Second Body", value: "Sony A7 III body" },
+  { label: "Second Body", value: "Sony A7 IV" },
   { label: "Wide Lens", value: "17-28mm F/2.8 Di III RXD" },
-  { label: "Main Lens", value: "Tamron 28-75mm F/2.8 Di III RXD" },
+  { label: "Main Lens", value: "Tamron 35-150mm f/2-2.8 DI III VXD" },
   { label: "Camera Gimbal", value: "DJI Ronin SC" },
-  { label: "Drone", value: "DJI MINI 2" },
-  { label: "Action", value: "Go Pro Hero 12" },
+  { label: "Drone", value: "DJI Mini 4 Pro" },
+  { label: "Action", value: "Insta360 X4" },
 ];
 
 const OTHER_GEAR = [
-  { label: "Tamron", value: "70-300mm F/4.5 - 6.3 Di III RXD" },
   { label: "Sony", value: "50mm - SEL 50F18F" },
 ];
 
@@ -38,6 +37,7 @@ const TOOLKIT = [
   {
     title: "Video Production",
     items: [
+      "Fully built camera rig",
       "DJI Ronin SC gimbal",
       "Atomos Ninja monitor/recorder",
       "Directional and lav mics for crisp audio",

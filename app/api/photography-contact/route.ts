@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { ContactRequestSchema } from "@/lib/photography/contact";
+import { CONTACT_EMAIL } from "@/lib/photography/site";
 
 const RATE_LIMIT_WINDOW = 1000 * 60 * 15; // 15 minutes
 const RATE_LIMIT_MAX = 5;
@@ -53,7 +54,7 @@ async function sendEmail(data: ReturnType<typeof ContactRequestSchema.parse>) {
   const mailOptions = {
       from: "pecinski5@gmail.com",
       to: [
-        "tunedframes@gmail.com",
+        CONTACT_EMAIL,
         "radinskikire@gmail.com",
         "pecinski5@gmail.com"
       ],

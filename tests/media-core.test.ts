@@ -35,7 +35,7 @@ test("manifest rejects folder cycles and unsafe public references; empty galleri
   manifest.assignments.aboutPhotoId = null;
   manifest.galleries[id] = {
     id, kind: "albums", slug: "Empty", title: "Empty", description: "", state: "published",
-    visibility: "listed", featured: false, tags: [], photos: [], coverId: null, updatedAt: manifest.updatedAt,
+    visibility: "listed", featured: false, tags: [], categoryIds: [], photos: [], coverId: null, updatedAt: manifest.updatedAt,
   };
   manifest.assignments.albums.push(id);
   const valid = validateManifest(manifest);

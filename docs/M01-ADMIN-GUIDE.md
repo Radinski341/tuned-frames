@@ -14,6 +14,9 @@ Open [Production Studio](https://www.mofkoframes.com/admin/login) and use the si
 
 Use **Galleries** to create a route and select photographs. Choose a cover, reorder photos by dragging or using the move buttons, and choose a visibility and publication state. Listed published galleries are eligible for assigned indexes. Unlisted published galleries work by direct link. A published empty gallery uses the public empty state.
 
+Use **Manage categories** on the Galleries screen to create, rename, or delete reusable portfolio categories. Save or discard gallery changes before opening it. In a gallery editor, select one or more category checkboxes and save the gallery; leaving them unchecked keeps it under **All work** only. Categories appear alphabetically on the public portfolio when assigned to listed, published collections in that index. Renaming preserves category links. Deleting a category asks for confirmation and removes its assignments without deleting galleries or photographs. Existing keyword tags are retained internally but no longer create public filters.
+
+
 Use **Website** to set Selected Work order, assign the Signature Project, choose the Automotive tile and shared About portrait, and manage portfolio and album index order. Save assignments after reviewing the previews. The homepage heading and service copy are controlled by the existing page design.
 
 ## Recovery

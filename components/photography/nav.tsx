@@ -145,7 +145,6 @@ export function PhotographerNav() {
           </nav>
           <div className="menu-extras">
             <Link prefetch={false} href="/albums" onClick={close}>Albums</Link>
-            <Link prefetch={false} href="/gear" onClick={close}>Gear</Link>
             <SocialLinks />
           </div>
         </div>

@@ -9,8 +9,9 @@ import { ABOUT_INTRO, SITE_DESCRIPTION, SITE_TITLE, pageMetadata } from "@/lib/p
 
 const HERO_HEADLINE = [
   { text: "HI, I’M MOFKO, " },
-  { text: "SONY PHOTOGRAPHER, FILMMAKER & VISUAL CREATOR", muted: true },
-  { text: " BASED IN NORTH MACEDONIA & BULGARIA — WORKING WORLDWIDE." },
+  { text: "SONY " },
+  { text: "PHOTOGRAPHER, FILMMAKER & VISUAL CREATOR", accent: true },
+  { text: " BASED IN SOFIA — WORKING WORLDWIDE." },
 ];
 
 const EDITORIAL_STATEMENT = "Driven by atmosphere, precision, and movement.";

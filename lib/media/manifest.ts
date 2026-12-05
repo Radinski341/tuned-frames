@@ -10,7 +10,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 export function validateManifest(input: unknown): Manifest {
   const manifest = manifestSchema.parse(input);
-  const { folders, galleries, photos, assignments, operations, lease } = manifest;
+  const { categories, folders, galleries, photos, assignments, operations, lease } = manifest;
 
   for (const [id, folder] of Object.entries(folders)) {
     if (id !== folder.id) throw invalid("The folder identifier is inconsistent.");
@@ -19,6 +19,16 @@ export function validateManifest(input: unknown): Manifest {
       if (!folders[parent] || seen.has(parent)) throw invalid("Folders must have valid parents and cannot form cycles.");
       seen.add(parent);
     }
+  }
+  const categoryNames = new Set<string>();
+  const categorySlugs = new Set<string>();
+  for (const [id, category] of Object.entries(categories)) {
+    const name = category.name.toLowerCase();
+    if (id !== category.id || categoryNames.has(name) || categorySlugs.has(category.slug) || category.slug === "all") {
+      throw invalid("Category names and slugs must be unique and identifiers consistent.");
+    }
+    categoryNames.add(name);
+    categorySlugs.add(category.slug);
   }
   const names = new Set<string>();
   for (const { parentId, title } of Object.values(folders)) {
@@ -37,6 +47,9 @@ export function validateManifest(input: unknown): Manifest {
   const published = (id: string) => photos[id]?.state === "published";
   const slugs = new Set<string>();
   for (const [id, gallery] of Object.entries(galleries)) {
+    if (!unique(gallery.categoryIds) || gallery.categoryIds.some((id) => !categories[id])) {
+      throw invalid("Choose existing categories without duplicates.");
+    }
     const route = `${gallery.kind}/${gallery.slug.toLowerCase()}`;
     if (id !== gallery.id || slugs.has(route)) throw invalid("A gallery already uses that slug.");
     slugs.add(route);

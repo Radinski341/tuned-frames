@@ -47,11 +47,13 @@ export const photoSchema = z.object({
   updatedAt: instant,
 });
 export const folderPath = z.array(title.refine((value) => !/[\\/]/.test(value) && value !== "." && value !== "..")).max(12);
+export const categorySchema = z.object({ id, name: title, slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100) });
 export const galleryInput = z.object({
   kind, slug, title, description,
   state: z.enum(["draft", "published"]),
   visibility: z.enum(["listed", "unlisted"]),
   featured: z.boolean(),
+  categoryIds: z.array(id).max(20).default([]),
   tags: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(40)).max(20),
   photos: z.array(id).max(2000),
   coverId: id.nullable(),
@@ -119,6 +121,7 @@ export const manifestSchema = z.object({
   schemaVersion: z.literal(1),
   revision,
   updatedAt: instant,
+  categories: z.record(id, categorySchema).default({}),
   folders: z.record(id, folderSchema),
   photos: z.record(id, photoSchema),
   galleries: z.record(id, gallerySchema),
@@ -131,6 +134,7 @@ export const manifestSchema = z.object({
 export type Manifest = z.infer<typeof manifestSchema>;
 export type Photo = z.infer<typeof photoSchema>;
 export type Asset = z.infer<typeof assetSchema>;
+export type Category = z.infer<typeof categorySchema>;
 export type Gallery = z.infer<typeof gallerySchema>;
 export type Assignments = z.infer<typeof assignmentsSchema>;
 export type Operation = z.infer<typeof operationSchema>;
@@ -140,7 +144,7 @@ export type Mime = z.infer<typeof mime>;
 
 export function newManifest(now = new Date().toISOString()): Manifest {
   return {
-    schemaVersion: 1, revision: 0, updatedAt: now, folders: {}, photos: {}, galleries: {},
+    schemaVersion: 1, revision: 0, updatedAt: now, categories: {}, folders: {}, photos: {}, galleries: {},
     assignments: { selectedWork: [], signatureGalleryId: null, automotivePhotoId: null, aboutPhotoId: null, portfolio: [], albums: [] },
     operations: {}, lease: null, migration: null,
   };

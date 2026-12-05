@@ -1,38 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GallerySummary } from "@/lib/photography/gallery";
 import { AlbumCards } from "./album-cards";
 
 export function PortfolioGrid({ collections }: { collections: GallerySummary[] }) {
   const [filter, setFilter] = useState("all");
-  const tags = [...new Set(collections.flatMap((collection) => collection.tags))].sort();
+  const categories = useMemo(() => [...new Map(collections.flatMap((collection) => collection.categories)
+    .map((category) => [category.id, category])).values()].sort((a, b) => a.name.localeCompare(b.name)), [collections]);
 
   useEffect(() => {
-    function selectLinkedDiscipline() {
-      if (window.location.hash === "#automotive" && collections.some((collection) => collection.tags.includes("automotive"))) {
-        setFilter("automotive");
-      }
+    function selectLinkedCategory() {
+      const slug = window.location.hash.slice(1);
+      setFilter(categories.some((category) => category.slug === slug) ? slug : "all");
     }
-    selectLinkedDiscipline();
-    window.addEventListener("hashchange", selectLinkedDiscipline);
-    return () => window.removeEventListener("hashchange", selectLinkedDiscipline);
-  }, [collections]);
+    selectLinkedCategory();
+    window.addEventListener("hashchange", selectLinkedCategory);
+    window.addEventListener("popstate", selectLinkedCategory);
+    return () => {
+      window.removeEventListener("hashchange", selectLinkedCategory);
+      window.removeEventListener("popstate", selectLinkedCategory);
+    };
+  }, [categories]);
 
-  const visible = filter === "all" ? collections : collections.filter((collection) => collection.tags.includes(filter));
-  const filters = [{ value: "all", label: "All work" }, ...tags.map((tag) => ({ value: tag, label: tag.replace(/-/g, " ") }))];
+  const active = categories.some((category) => category.slug === filter) ? filter : "all";
+  const visible = active === "all" ? collections : collections.filter((collection) => collection.categories.some((category) => category.slug === active));
+  const filters = [{ value: "all", label: "All work" }, ...categories.map(({ slug, name }) => ({ value: slug, label: name }))];
 
   return (
     <section aria-label="Portfolio collections" id="automotive">
-      {tags.length > 0 && (
-        <div className="collection-tools" role="group" aria-label="Filter collections">
-          {filters.map(({ value, label }) => (
-            <button key={value} type="button" className="action" aria-pressed={filter === value} onClick={() => setFilter(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="collection-tools" role="group" aria-label="Filter collections">
+        {filters.map(({ value, label }) => (
+          <button key={value} type="button" className="action" aria-pressed={active === value} onClick={() => {
+            setFilter(value);
+            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${value === "all" ? "" : `#${value}`}`);
+          }}>{label}</button>
+        ))}
+      </div>
       <p className="sr-only" role="status">{visible.length} {visible.length === 1 ? "collection" : "collections"}</p>
       <AlbumCards collections={visible} />
     </section>

@@ -67,6 +67,7 @@ export async function collectInventory() {
       state: "published", visibility: "listed", featured: gallery.slug === "Car-Meet-Prilep",
       photos: Array.from(new Set(gallery.images.map((image) => sourceIds[image.src]))),
       coverId: gallery.coverImage ? sourceIds[gallery.coverImage.src] : null,
+      categoryIds: [],
       tags: gallery.tags.map((tag) => tag.toLowerCase().replace(/[^a-z0-9-]+/g, "-")).filter((tag) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag)),
       updatedAt: gallery.updatedAt ?? "1970-01-01T00:00:00.000Z",
     } satisfies Gallery;

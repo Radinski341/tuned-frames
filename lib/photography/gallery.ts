@@ -27,6 +27,7 @@ export interface GallerySummary {
   href: string;
   coverImage: GalleryImage | null;
   imageCount: number;
+  categories: { id: string; name: string; slug: string }[];
   tags: string[];
   updatedAt: string | null;
   unlisted?: boolean;
@@ -39,7 +40,6 @@ export interface GalleryCollection extends GallerySummary {
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const IMAGE_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".svg"]);
-const AUTOMOTIVE_ALBUMS = new Set(["Car-Meet-Prilep", "Localy-Hated"]);
 
 async function readDirSafe(dirPath: string): Promise<Dirent[]> {
   try {
@@ -206,12 +206,6 @@ async function getCollection(type: GalleryKind, slug: string, coverOnly = false)
   const images = await Promise.all(selectedFiles.map((file) => readImage(type, slug, file)));
   const coverImage = images[0] ?? null;
   const stats = await fs.stat(dirPath);
-  const tags = new Set<string>([type]);
-  slug.split(/[-_]+/g).forEach((part) => {
-    if (part) tags.add(part.toLowerCase());
-  });
-
-  if (type === "albums" && AUTOMOTIVE_ALBUMS.has(slug)) tags.add("automotive");
 
   return {
     slug,
@@ -221,7 +215,8 @@ async function getCollection(type: GalleryKind, slug: string, coverOnly = false)
     coverImage,
     imageCount: files.length,
     images,
-    tags: Array.from(tags),
+    tags: [],
+    categories: [],
     updatedAt: stats.mtime.toISOString(),
   };
 }

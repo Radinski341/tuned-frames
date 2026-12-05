@@ -4,6 +4,7 @@ import { motionTiming } from "@/lib/motion/presets";
 interface HeadlinePart {
   text: string;
   muted?: boolean;
+  accent?: boolean;
 }
 
 export function HeroEntrance({ parts, children }: { parts: HeadlinePart[]; children: ReactNode }) {
@@ -17,8 +18,8 @@ export function HeroEntrance({ parts, children }: { parts: HeadlinePart[]; child
       } as CSSProperties}>
         <h1 className="display" aria-label={headline}>
           <span aria-hidden="true">
-            {parts.map(({ text, muted }) => (
-              <span className={muted ? "muted" : undefined} key={text}>
+            {parts.map(({ text, muted, accent }) => (
+              <span className={accent ? "accent-text" : muted ? "muted" : undefined} key={text}>
                 {Array.from(text, (character, index) => (
                   <span
                     key={index}

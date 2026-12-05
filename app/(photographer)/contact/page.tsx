@@ -15,7 +15,7 @@ export default function ContactPage() {
       <SectionHeader title="Get in touch" description="Tell me what you’re making, where it’s happening, and when you need it." />
       <div className="contact-layout">
         <section className="contact-details" aria-labelledby="contact-details">
-          <h2 className="display section-title" id="contact-details">Work with Mofko</h2>
+          <h2 className="display section-title" id="contact-details">Work with <span className="accent-text">Mofko</span></h2>
           <p className="muted">Based in {LOCATION}. Available worldwide.</p>
           <ContactAddress />
           <div className="footer-socials"><SocialLinks /></div>

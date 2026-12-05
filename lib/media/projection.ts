@@ -22,7 +22,7 @@ export function publicProjection(manifest: Manifest, cdn: string) {
     galleries.set(gallery.id, {
       slug: gallery.slug, title: gallery.title, type: gallery.kind, href: `/${gallery.kind}/${gallery.slug}`,
       coverImage: gallery.coverId ? photos.get(gallery.coverId) ?? null : null,
-      images, imageCount: images.length, tags: gallery.tags, updatedAt: gallery.updatedAt,
+      images, imageCount: images.length, categories: gallery.categoryIds.map((id) => manifest.categories[id]), tags: gallery.tags, updatedAt: gallery.updatedAt,
       unlisted: gallery.visibility === "unlisted",
       description: gallery.description || undefined,
     });

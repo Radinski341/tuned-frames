@@ -21,7 +21,7 @@ const managedSite = cache(async () => {
       throw unavailable("The website media library has not been initialized.");
     }
     return publicProjection(source.manifest, config.cdn);
-  }), [PUBLIC_TAG, config.bucket, config.region, config.cdn], { tags: [PUBLIC_TAG], revalidate: config.cacheSeconds });
+  }), [PUBLIC_TAG, "categories-v1", config.bucket, config.region, config.cdn], { tags: [PUBLIC_TAG], revalidate: config.cacheSeconds });
   return read();
 });
 
